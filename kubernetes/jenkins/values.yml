@@ -6,6 +6,9 @@
 # Then run helm upgrade.
 
 controller:
+  image:
+    # Use LTS instead of weekly
+    tag: "2.568.3-lts-jdk21"
   ingress:
     enabled: false
   # Initialize plugins only on first install. This prevents the init container

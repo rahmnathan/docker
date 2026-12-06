@@ -6,7 +6,7 @@
 # Gateway API: kubectl apply -f elk/httproute.yml -f elk/backend-tls-policy.yml
 
 eck-elasticsearch:
-  version: 9.5.5
+  version: 9.5.7
   nodeSets:
     - name: default
       count: 3
@@ -28,7 +28,7 @@ eck-elasticsearch:
                   memory: 2Gi
 eck-kibana:
   enabled: true
-  version: 9.5.5
+  version: 9.5.7
   ingress:
     enabled: false
   spec:
@@ -38,6 +38,8 @@ eck-kibana:
     config:
       # Disable Security Solution (SIEM) plugin to prevent errors about missing value lists
       xpack.securitySolution.enabled: false
+      # Allow migration to discard unknown saved objects from disabled plugins
+      migrations.discardUnknownObjects: "9.5.7"
 eck-beats:
   enabled: true
   serviceAccount:

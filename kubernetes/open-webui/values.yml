@@ -19,6 +19,8 @@ persistence:
 ollama:
   # -- Automatically install Ollama Helm chart from https://otwld.github.io/ollama-helm/. Use [Helm Values](https://github.com/otwld/ollama-helm/#helm-values) to configure
   enabled: true
+  image:
+    tag: "0.40.21"
   ollama:
     gpu:
       enabled: true
