@@ -6,7 +6,7 @@
 # Setup (run in order):
 # 1. helm repo add blakeblackshear https://blakeblackshear.github.io/blakeshome-charts/
 # 2. helm repo update
-# 3. helm -n frigate upgrade --install frigate blakeblackshear/frigate --values frigate/values.yml --create-namespace
+# 3. helm -n frigate upgrade --install frigate blakeblackshear/frigate --version 7.8.0 --values frigate/values.yml --create-namespace
 # 4. kubectl apply -f frigate/yolov9-download-job.yml   # Download ONNX model to PVC
 # 5. kubectl logs -n frigate -l job-name=yolov9-download -f  # Wait for completion
 # 6. kubectl rollout restart deployment/frigate -n frigate   # Restart to load model
@@ -30,7 +30,7 @@
 
 image:
   repository: ghcr.io/blakeblackshear/frigate
-  tag: 0.18.3-tensorrt  # NVIDIA image for GPU detection + ffmpeg decoding
+  tag: 0.18.4-tensorrt  # NVIDIA image for GPU detection + ffmpeg decoding
   pullPolicy: IfNotPresent
 
 # GPU still used for ffmpeg hardware decoding
