@@ -1,6 +1,6 @@
 # helm repo add open-webui https://helm.openwebui.com/
-# helm -n open-webui upgrade --install open-webui open-webui/open-webui -f open-webui/values.yml
-# Gateway API: kubectl apply -f open-webui/httproute.yml -f open-webui/backend-policy.yml
+# helm -n open-webui upgrade --install open-webui open-webui/open-webui --version 18.5.0 -f open-webui/values.yml
+# Gateway API: kubectl apply -f open-webui/httproute.yml   (no requestBuffer BackendTrafficPolicy: it breaks the /ws/socket.io websocket upgrade)
 # Gateway API (ollama): kubectl apply -f open-webui/ollama-httproute.yml -f open-webui/security-policy.yml
 #   PREREQ: Create OIDC secret first - see open-webui/oidc-secret.yml for instructions
 #
@@ -28,6 +28,13 @@ ollama:
       number: 1
   persistentVolume:
     enabled: true
+  extraEnv:
+    # Shrink compute buffers + KV cache so bigger models/contexts stay 100% on the 16GB GPU
+    # (Qwen3.8 27B q3_K only fit fully at 4K context without these).
+    - name: OLLAMA_FLASH_ATTENTION
+      value: "1"
+    - name: OLLAMA_KV_CACHE_TYPE
+      value: "q8_0"
   resources:
     requests:
       cpu: "4"
