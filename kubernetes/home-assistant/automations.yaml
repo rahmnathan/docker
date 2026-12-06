@@ -321,8 +321,11 @@
   alias: Aquarium Leak Resolved
   description: Notify when water is no longer detected
   triggers:
+  # from: 'on' is required: the battery sensor regularly goes unavailable -> off when it
+  # reconnects, which would otherwise send a false "cleared" notice with no prior leak.
   - trigger: state
     entity_id: binary_sensor.shellyfloodg4_e8f60a61d6a0_flood
+    from: 'on'
     to: 'off'
   conditions: []
   actions:
@@ -348,6 +351,24 @@
       message: "Flood sensor battery at {{ states('sensor.shellyfloodg4_e8f60a61d6a0_battery') }}%"
       data:
         tag: aquarium-battery
+  mode: single
+- id: '1783930000006'
+  alias: Aquarium Flood Sensor Offline
+  description: Alert when the flood sensor has been unavailable long enough that leaks would go undetected
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.shellyfloodg4_e8f60a61d6a0_flood
+    to: 'unavailable'
+    for:
+      hours: 2
+  conditions: []
+  actions:
+  - action: notify.mobile_app_phone
+    data:
+      title: "⚠️ Aquarium Leak Sensor Offline"
+      message: "Flood sensor unavailable for 2+ hours - leaks will NOT shut off the filter until it reconnects."
+      data:
+        tag: aquarium-sensor-offline
   mode: single
 - id: '1783930000004'
   alias: Aquarium Light On Schedule
