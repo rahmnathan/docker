@@ -1,9 +1,13 @@
 # helm repo add nvidia https://helm.ngc.nvidia.com/nvidia
-# helm upgrade --install gpu-operator -n gpu-operator nvidia/gpu-operator --values gpu-operator/values.yaml
+# helm upgrade --install gpu-operator -n gpu-operator nvidia/gpu-operator --version v26.3.2 --values gpu-operator/values.yaml
+#
+# Keep --version pinned. v26.7.x needs a newer host driver than 570 (CUDA 12.8): its CUDA
+# validator fails with "forward compatibility was attempted on non supported HW" on GeForce cards.
+# Upgrade the host NVIDIA driver before moving the chart past v26.3.x.
 
 # Install the NVIDIA driver DaemonSet
 driver:
-  enable: true
+  enabled: true
   tolerations:
     - key: "node-role.kubernetes.io/control-plane"
       operator: "Exists"
@@ -16,7 +20,12 @@ driver:
 
 # Enable NVIDIA device plugin for exposing GPUs to workloads
 devicePlugin:
-  enable: true
+  enabled: true
+  # Time-slicing: ConfigMap is managed separately in gpu-slicing.yaml (apply it first)
+  config:
+    create: false
+    name: plugin-config
+    default: time-slicing
   tolerations:
     - key: "node-role.kubernetes.io/control-plane"
       operator: "Exists"
@@ -34,7 +43,3 @@ dcgmExporter:
     interval: 15s
     additionalLabels:
       release: kube-prometheus-stack
-
-# Optional: disable GPU Operator validator if not needed
-validator:
-  enable: false
