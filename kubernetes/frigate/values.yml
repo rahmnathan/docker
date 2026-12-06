@@ -67,6 +67,17 @@ config: |
   ffmpeg:
     hwaccel_args: preset-nvidia-h264
 
+  go2rtc:
+    ffmpeg:
+      # HTTP MJPEG has no timestamps; without wallclock ffmpeg assumes 25 fps while the camera sends 10,
+      # which made Frigate see ~2 fps and would make recordings play in slow motion.
+      mjpeg_wallclock: "-use_wallclock_as_timestamps 1 -fflags nobuffer -f mjpeg -i {input}"
+    streams:
+      # octopi's mjpg-streamer only serves MJPEG; transcode once to H.264 on the GPU (NVENC) so
+      # recordings play in the browser. Frigate reads it back via rtsp://127.0.0.1:8554/octopi.
+      octopi:
+        - "ffmpeg:http://10.0.0.53:8080/?action=stream#input=mjpeg_wallclock#video=h264#hardware"
+
   cameras:
     picam:
       enabled: false  # 10.0.0.52 is currently unreachable; re-enable after fixing routing/camera.
@@ -88,10 +99,14 @@ config: |
     octopi:
       ffmpeg:
         inputs:
-          - path: http://10.0.0.53:8080/?action=stream
-            input_args: preset-http-mjpeg-generic
+          # MJPEG source is transcoded to H.264 by go2rtc (see go2rtc.streams.octopi). Recording copies the
+          # video stream as-is, and browsers can't play MJPEG-in-MP4, so recording the raw MJPEG gave
+          # scrub-only, unplayable clips. H.264 also matches the global preset-nvidia-h264 hwaccel.
+          - path: rtsp://127.0.0.1:8554/octopi
+            input_args: preset-rtsp-restream
             roles:
               - detect
+              - record
       detect:
         width: 640
         height: 480
