@@ -1,7 +1,7 @@
 # 1. helm install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 -n envoy-gateway-system --create-namespace
 # 2. kubectl wait --timeout=5m -n envoy-gateway-system deployment/envoy-gateway --for=condition=Available
 # 3. kubectl apply -f envoy-gateway/gateway.yml
-# 4. kubectl apply -f cert-manager/gateway-issuer.yml
+# 4. kubectl apply -f cert-manager/dns-issuer.yml -f cert-manager/wildcard-certificate.yml
 
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
@@ -45,8 +45,8 @@ kind: Gateway
 metadata:
   name: main-gateway
   namespace: envoy-gateway-system
-  annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-gateway
+  # No cert-manager.io/cluster-issuer annotation: wildcard-nathanrahm-tls is issued by the
+  # explicit Certificate in cert-manager/wildcard-certificate.yml (DNS-01). HTTP-01 can't do wildcards.
 spec:
   gatewayClassName: envoy
   infrastructure:
@@ -58,9 +58,11 @@ spec:
     - name: http
       protocol: HTTP
       port: 80
+      # Same: only http-to-https-redirect (this namespace) attaches here. With All, app routes
+      # without a sectionName also bind to :80 and serve plaintext instead of redirecting.
       allowedRoutes:
         namespaces:
-          from: All
+          from: Same
     # Wildcard HTTPS listener - covers *.nathanrahm.com
     - name: https-wildcard
       hostname: "*.nathanrahm.com"

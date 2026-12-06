@@ -1,4 +1,4 @@
-# helm upgrade --install -n monitoring kube-prometheus-stack prometheus-community/kube-prometheus-stack --values prometheus/values.yml
+# helm upgrade --install -n monitoring kube-prometheus-stack prometheus-community/kube-prometheus-stack --version 94.5.0 --values prometheus/values.yml
 # Gateway API: kubectl apply -f prometheus/grafana-httproute.yml
 
 grafana:
@@ -39,18 +39,15 @@ prometheus:
       metrics_path: '/actuator/prometheus'
       static_configs:
         - targets: ['localmovies.localmovies:8080']
-    - job_name: 'postgres'
-      scheme: http
-      metrics_path: '/metrics'
-      static_configs:
-        - targets: ['postgresql-metrics.postgres:9187']
-    - job_name: 'nextcloud'
-      scheme: http
-      metrics_path: '/metrics'
-      scrape_timeout: 30s
-      static_configs:
-        - targets: ['nextcloud-metrics.nextcloud:9205']
 alertmanager:
   alertmanagerSpec:
     alertmanagerConfigNamespaceSelector: {}
     alertmanagerConfigSelector: {}
+# k3s runs these inside the k3s process with no scrapeable endpoints, so the default
+# monitors only ever produce false "Down" critical alerts.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
