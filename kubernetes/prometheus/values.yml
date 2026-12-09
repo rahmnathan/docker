@@ -1,4 +1,4 @@
-# helm upgrade --install -n monitoring kube-prometheus-stack prometheus-community/kube-prometheus-stack --version 94.5.0 --values prometheus/values.yml
+# helm upgrade --install -n monitoring kube-prometheus-stack prometheus-community/kube-prometheus-stack --version 94.6.0 --values prometheus/values.yml
 # Gateway API: kubectl apply -f prometheus/grafana-httproute.yml
 
 grafana:

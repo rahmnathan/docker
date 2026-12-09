@@ -1,4 +1,4 @@
-# helm -n nextcloud upgrade --install nextcloud nextcloud/nextcloud --values nextcloud/values.yml
+# helm -n nextcloud upgrade --install nextcloud nextcloud/nextcloud --version 9.4.6 --values nextcloud/values.yml
 # Gateway API: kubectl apply -f nextcloud/httproute.yml -f nextcloud/backend-policy.yml
 # UPGRADE WARNING: Disable all health/liveness/readiness probes before upgrading or they will kill the pod mid-update.
 

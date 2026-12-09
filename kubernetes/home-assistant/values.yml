@@ -7,7 +7,7 @@
 # Setup:
 # 1. helm repo add pajikos https://pajikos.github.io/home-assistant-helm-chart/
 # 2. helm repo update
-# 3. helm -n home-automation upgrade --install home-assistant pajikos/home-assistant --values home-assistant/values.yml
+# 3. helm -n home-automation upgrade --install home-assistant pajikos/home-assistant --version 0.3.95 --values home-assistant/values.yml
 #
 # Initial setup:
 # - Access https://home-assistant.nathanrahm.com and create your admin account
@@ -29,7 +29,7 @@
 
 image:
   repository: ghcr.io/home-assistant/home-assistant
-  tag: "2026.12.0"
+  tag: "2026.12.1"
   pullPolicy: IfNotPresent
 
 env:

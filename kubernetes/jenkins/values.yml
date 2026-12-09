@@ -1,4 +1,4 @@
-# helm upgrade --install -n jenkins jenkins jenkins/jenkins --version 5.14.10 --values jenkins/values.yml
+# helm upgrade --install -n jenkins jenkins jenkins/jenkins --version 5.14.26 --values jenkins/values.yml
 # Gateway API: kubectl apply -f jenkins/httproute.yml
 #
 # To update plugins after changing installPlugins, delete the marker file first:

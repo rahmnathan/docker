@@ -1,8 +1,8 @@
 ## Install CRDs
-# helm install elastic-operator elastic/eck-operator -n elastic-system --create-namespace
+# helm install elastic-operator elastic/eck-operator --version 3.5.0 -n elastic-system --create-namespace
 
 ## Install stack
-# helm -n monitoring upgrade --install eck-stack-with-logstash elastic/eck-stack --values elk/values.yaml
+# helm -n monitoring upgrade --install eck-stack-with-logstash elastic/eck-stack --version 0.20.0 --values elk/values.yaml
 # Gateway API: kubectl apply -f elk/httproute.yml -f elk/backend-tls-policy.yml
 
 eck-elasticsearch:
@@ -42,6 +42,7 @@ eck-kibana:
       migrations.discardUnknownObjects: "9.5.7"
 eck-beats:
   enabled: true
+  version: 9.5.7
   serviceAccount:
     name: elastic-beat-filebeat-quickstart
   clusterRoleBinding:
@@ -68,6 +69,9 @@ eck-beats:
         - watch
         - list
   deployment:
+    # Recreate: old and new pods must never share the hostPath registry (filebeat.lock)
+    strategy:
+      type: Recreate
     podTemplate:
       spec:
         serviceAccountName: elastic-beat-filebeat-quickstart
@@ -92,8 +96,13 @@ eck-beats:
                   fieldRef:
                     fieldPath: spec.nodeName
         volumes:
+          # Registry (read offsets) must survive pod restarts, otherwise every new pod re-reads all
+          # container logs on the node and duplicates them in Elasticsearch. Was "emptydir" (typo,
+          # silently ignored -> ECK default emptyDir) until 2026-12-09.
           - name: beat-data
-            emptydir: {}
+            hostPath:
+              path: /var/lib/filebeat-data
+              type: DirectoryOrCreate
           - name: varlogcontainers
             hostPath:
               path: /var/log/containers
@@ -136,6 +145,7 @@ eck-beats:
       hosts: ["logstash-ls-beats-ls-beats:5044"]
 eck-logstash:
   enabled: true
+  version: 9.5.7
   # This is required to be able to set the logstash
   # output of beats in a consistent manner.
   fullnameOverride: "logstash-ls-beats"
