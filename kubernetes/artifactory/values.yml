@@ -1,5 +1,6 @@
 # helm upgrade --install -n artifactory artifactory jfrog/artifactory-oss --values artifactory/values.yml
-# Gateway API: kubectl apply -f artifactory/httproute.yml -f artifactory/backend-policy.yml -f artifactory/client-policy.yml
+# Gateway API: kubectl apply -f artifactory/httproute.yml -f artifactory/backend-policy.yml
+# (path settings Artifactory needs are in the gateway-wide envoy-gateway/client-traffic-policy.yml)
 #
 # UPGRADE NOTES (2026-09-15):
 # - Upgraded from 7.146.17 to 7.161.26 to patch CVE-2026-82329 (critical auth bypass)

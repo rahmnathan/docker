@@ -21,6 +21,23 @@ grafana:
     # Suppress manifest watcher warnings by setting log level for search component
     log:
       filters: search-manifest-watcher:error
+  sidecar:
+    datasources:
+      # Also run the datasource sidecar as an init container, so datasources from labeled
+      # Secrets/ConfigMaps (e.g. grafana-datasource-localmovies-public) exist before Grafana reads
+      # its provisioning. The sidecar's live reload call fails (403: the admin password in the
+      # chart secret is stale), so without this a new datasource only appears by luck.
+      initDatasources: true
+      # ...as a native sidecar (starts before Grafana, keeps watching); a plain init container
+      # would hang because watchMethod is WATCH. The startup probe holds Grafana until the first sync.
+      restartPolicy: Always
+      startupProbe:
+        httpGet:
+          path: /healthz
+          port: 8082
+        initialDelaySeconds: 2
+        periodSeconds: 2
+        failureThreshold: 60
   ingress:
     enabled: false
 prometheus:

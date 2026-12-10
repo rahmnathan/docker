@@ -3,31 +3,58 @@ version: '3'
 services:
   openvpn:
     cap_add:
-      - NET_ADMIN
+     - NET_ADMIN
     image: kylemanna/openvpn
     container_name: openvpn
     ports:
-      - "1194:1194/udp"
+     - "1194:1194/udp"
     restart: always
     volumes:
       - ./openvpn-data/conf:/etc/openvpn
+    sysctls:
+      net.ipv6.conf.all.forwarding: "1"
   openvpn-tcp:
     cap_add:
       - NET_ADMIN
     image: kylemanna/openvpn
     container_name: openvpn-tcp
+    # Only reachable via haproxy (public 443 -> haproxy -> here when the first byte is 0x00)
     ports:
-      - "443:443/tcp"
+      - "127.0.0.1:1443:443/tcp"
     restart: always
     volumes:
       - ./openvpn-data-tcp/conf:/etc/openvpn
+    sysctls:
+      net.ipv6.conf.all.forwarding: "1"
   openvpn-http:
     cap_add:
       - NET_ADMIN
     image: kylemanna/openvpn
     container_name: openvpn-http
+    # Only reachable via haproxy (public 80 -> haproxy -> here when the first byte is 0x00)
     ports:
-      - "80:80/tcp"
+      - "127.0.0.1:1080:80/tcp"
     restart: always
     volumes:
       - ./openvpn-data-http/conf:/etc/openvpn
+    sysctls:
+      net.ipv6.conf.all.forwarding: "1"
+  # Owns public 443/80: OpenVPN-over-TCP -> openvpn-tcp/openvpn-http, everything else -> Envoy
+  # (PROXY protocol, real client IPs). See haproxy.cfg.
+  haproxy:
+    image: haproxy:3.2.28-alpine
+    container_name: haproxy
+    network_mode: host
+    # root only to bind 80/443; haproxy.cfg drops to user haproxy after binding
+    user: root
+    restart: always
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      - openvpn-tcp
+      - openvpn-http

@@ -1,0 +1,28 @@
+# Grafana datasource for the PUBLIC "LocalMovies streams" dashboard. Grafana is anonymously readable,
+# so anyone can query this datasource: it logs in as grafana_public, which can only SELECT the
+# anonymized view media_view_locations (see postgres-cloudnative/grafana-public-role.sql).
+# Rendered into a Secret labeled grafana_datasource=1 (picked up by the Grafana datasource sidecar);
+# the password comes from secret monitoring/grafana-postgres-public and is never stored in git:
+#
+#   PW=$(kubectl get secret -n monitoring grafana-postgres-public -o jsonpath='{.data.password}' | base64 -d)
+#   sed "s|__PASSWORD__|$PW|" prometheus/grafana-datasource-localmovies-public.yaml.tmpl > /tmp/ds.yaml
+#   kubectl create secret generic grafana-datasource-localmovies-public -n monitoring \
+#     --from-file=localmovies-public.yaml=/tmp/ds.yaml --dry-run=client -o yaml \
+#     | kubectl label --local -f - grafana_datasource=1 -o yaml | kubectl apply -f - ; rm /tmp/ds.yaml
+apiVersion: 1
+datasources:
+  - name: LocalMovies (public view)
+    uid: localmovies-public
+    type: grafana-postgresql-datasource
+    url: postgres-rw.postgres-18.svc.cluster.local:5432
+    user: grafana_public
+    editable: false
+    jsonData:
+      database: localmovies
+      sslmode: require
+      postgresVersion: 1500
+      maxOpenConns: 2
+      maxIdleConns: 1
+      connMaxLifetime: 14400
+    secureJsonData:
+      password: __PASSWORD__

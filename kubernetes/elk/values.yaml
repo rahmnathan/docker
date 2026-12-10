@@ -338,6 +338,55 @@ eck-logstash:
             mutate { add_field => { "log_level" => "DEBUG" } }
           }
 
+          # ---- Client IP + geolocation (added 2026-12-09) ----
+          # Envoy's downstream_remote_address is the real client since HAProxy (PROXY protocol) and
+          # the client-ip ClientTrafficPolicy (Cloudflare-trusted X-Forwarded-For). Before that
+          # change it was always 10.42.0.1.
+          if [parsed_log][downstream_remote_address] {
+            grok {
+              match => { "[parsed_log][downstream_remote_address]" => "^\[?(?:::ffff:)?(?<client_ip>[0-9A-Fa-f:.]+?)\]?:\d+$" }
+              tag_on_failure => []
+            }
+            # LocalMovies signed media URLs carry the account name: ...?user=movieuser&sig=...
+            if [http_host] == "movies.nathanrahm.com" and [http_path] =~ /[?&]user=/ {
+              grok {
+                match => { "http_path" => "[?&]user=(?<movies_user>[^&]+)" }
+                tag_on_failure => []
+              }
+              grok {
+                match => { "http_path" => "/media/(?<movies_media_id>[0-9a-f-]{36})/" }
+                tag_on_failure => []
+              }
+            }
+          }
+
+          # LocalMovies playback progress lines (logged every ~5s while a video plays):
+          # "... user-agent=<ua> client-ip=<ip> <pid> --- ... Adding view for User: X Path: Movies/Title.mp4 Position: p Duration: d"
+          if [k8s_container] == "localmovies" and [message] =~ /Adding view for User: / {
+            grok {
+              match => { "message" => "user-agent=(?<stream_user_agent>.*?) client-ip=(?<client_ip>\S*) .*Adding view for User: (?<stream_user>\S+) Path: (?<stream_path>.+?) Position: (?<stream_position>[0-9.]+) Duration: (?<stream_duration>[0-9.]+)" }
+              add_tag => [ "media_view" ]
+              tag_on_failure => [ "_media_view_parse_failure" ]
+            }
+            grok {
+              match => { "stream_path" => "^(?:.*/)?(?<stream_title>.+?)(?:\.[A-Za-z0-9]{2,4})?$" }
+              tag_on_failure => []
+            }
+            mutate { convert => { "stream_position" => "float" "stream_duration" => "float" } }
+          }
+
+          if [client_ip] == "" {
+            mutate { remove_field => [ "client_ip" ] }
+          }
+          # Only public addresses can be located
+          if [client_ip] and [client_ip] !~ /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|::1$|f[cd]|fe80)/ {
+            geoip {
+              source => "client_ip"
+              target => "client"
+              tag_on_failure => [ "_geoip_lookup_failure" ]
+            }
+          }
+
           # Normalize log levels to uppercase
           if [log_level] {
             mutate { uppercase => [ "log_level" ] }

@@ -1,0 +1,39 @@
+{
+  "_comment": "Component template logs@custom (hooked into the built-in 'logs' index template). Apply: PUT _component_template/logs@custom with this file minus _comment, then POST logs-generic-default/_rollover. Added 2026-12-09: the default 1000-field limit was reached (parsed_log.* from many apps' JSON + kubernetes labels) and logs@settings sets ignore_dynamic_beyond_limit, so new fields were silently not indexed.",
+  "template": {
+    "settings": {
+      "index.mapping.total_fields.limit": 2000
+    },
+    "mappings": {
+      "properties": {
+        "client_ip": { "type": "ip" },
+        "client": {
+          "properties": {
+            "ip": { "type": "ip" },
+            "geo": {
+              "properties": {
+                "location": { "type": "geo_point" },
+                "city_name": { "type": "keyword" },
+                "region_name": { "type": "keyword" },
+                "region_iso_code": { "type": "keyword" },
+                "country_name": { "type": "keyword" },
+                "country_iso_code": { "type": "keyword" },
+                "continent_code": { "type": "keyword" },
+                "postal_code": { "type": "keyword" },
+                "timezone": { "type": "keyword" }
+              }
+            }
+          }
+        },
+        "movies_user": { "type": "keyword" },
+        "movies_media_id": { "type": "keyword" },
+        "stream_user": { "type": "keyword" },
+        "stream_title": { "type": "keyword" },
+        "stream_path": { "type": "keyword" },
+        "stream_user_agent": { "type": "keyword" },
+        "stream_position": { "type": "float" },
+        "stream_duration": { "type": "float" }
+      }
+    }
+  }
+}
