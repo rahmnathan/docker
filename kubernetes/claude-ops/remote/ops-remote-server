@@ -1,0 +1,119 @@
+#!/bin/bash
+# ops-remote-server ROLE — forced command for the claude-ops SSH key from len (see ../README.md).
+# authorized_keys pins the key to this script, so whatever the client sends arrives only as
+# $SSH_ORIGINAL_COMMAND = "VERB [base64-arg ...]". Unknown verbs and bad arguments are refused.
+#
+#   role nas:    status | library-index | plan-movie REL NAME | import-movie REL NAME
+#                plan-audiobook REL TITLE | import-audiobook REL TITLE
+#   role nuc:    status | deluge-list
+#   role pihole: status
+#
+# There is deliberately no --replace: nothing that exists is ever overwritten or deleted.
+set -uo pipefail
+
+ROLE="${1:?role}"
+LIB="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+SRC_ROOT=/export/deluge/downloads
+
+die() { echo "ops-remote: $*" >&2; exit 2; }
+log() { logger -t ops-remote -- "role=$ROLE $*" 2>/dev/null || true; }
+section() { echo; echo "== $*"; }
+t() { timeout 15 "$@" 2>&1; }   # NFS can hang: never let a check block forever
+
+read -r -a TOK <<< "${SSH_ORIGINAL_COMMAND:-}"
+VERB="${TOK[0]:-}"
+ARGS=()
+for b in "${TOK[@]:1}"; do
+  [[ "$b" =~ ^[A-Za-z0-9+/=]+$ ]] || die "arguments must be base64 (use the ops-remote client)"
+  v="$(printf '%s' "$b" | base64 -d 2>/dev/null)" || die "bad base64"
+  [[ "$v" != *[[:cntrl:]]* ]] || die "control characters not allowed"
+  (( ${#v} <= 400 )) || die "argument too long"
+  ARGS+=("$v")
+done
+log "verb=$VERB args=${ARGS[*]:-}"
+
+want_args() { (( ${#ARGS[@]} == $1 )) || die "$VERB takes $1 argument(s)"; }
+
+# Source path must stay inside the Deluge download folder (no .., no absolute path, symlinks resolved).
+check_src() {
+  local rel="$1" real
+  [[ -n "$rel" && "$rel" != /* ]] || die "source must be a path relative to $SRC_ROOT"
+  [[ "/$rel/" != */../* ]] || die "'..' not allowed in source path"
+  real="$(realpath -e -- "$SRC_ROOT/$rel" 2>/dev/null)" || die "source not found: $rel"
+  [[ "$real" == "$SRC_ROOT"/* ]] || die "source resolves outside $SRC_ROOT"
+}
+
+status_common() {
+  section "host"; echo "$(hostname)  $(uptime -p)  load $(cut -d' ' -f1-3 /proc/loadavg)"
+  [[ -f /var/run/reboot-required ]] && echo "reboot required"
+  section "memory"; free -h
+  section "disk"; t df -h -x tmpfs -x devtmpfs -x overlay -x squashfs -x nfs -x nfs4
+  section "failed units"; systemctl --failed --no-legend --plain 2>&1 || true
+  section "docker"; t docker ps -a --format 'table {{.Names}}\t{{.Status}}'
+}
+
+case "$ROLE:$VERB" in
+  nas:status)
+    status_common
+    section "nfs-server"; systemctl is-active nfs-server
+    section "NFS clients (TCP 2049)"; ss -Htn state established '( sport = :2049 )' | awk '{print $4}' | cut -d: -f1 | sort | uniq -c
+    section "SMART health"
+    for d in /dev/sd?; do
+      out="$(t smartctl -H -A "$d")"
+      h="$(grep -m1 -oE 'PASSED|FAILED[^ ]*' <<< "$out")"
+      [[ -z "$h" ]] && continue
+      realloc="$(awk '/Reallocated_Sector_Ct/{print $10}' <<< "$out")"
+      wear="$(awk '/Wear_Leveling_Count/{print $4+0}' <<< "$out")"
+      echo "$d $h realloc=${realloc:-?} wear_left=${wear:-?}%"
+    done
+    section "kernel errors (24h)"; t journalctl -k -p err --since -24h --no-pager -q | tail -15
+    ;;
+  nas:library-index)
+    want_args 0; exec python3 "$LIB/library_index.py" ;;
+  nas:plan-movie|nas:import-movie)
+    want_args 2; check_src "${ARGS[0]}"
+    flag=(); [[ "$VERB" == plan-* ]] && flag=(--dry-run)
+    exec bash "$LIB/import_movie.sh" "${ARGS[0]}" "${ARGS[1]}" "${flag[@]}" ;;
+  nas:plan-audiobook|nas:import-audiobook)
+    want_args 2; check_src "${ARGS[0]}"
+    flag=(); [[ "$VERB" == plan-* ]] && flag=(--dry-run)
+    exec bash "$LIB/import_audiobook.sh" "${ARGS[0]}" "${ARGS[1]}" "${flag[@]}" ;;
+
+  nuc:status)
+    status_common
+    section "services"
+    for s in bluetit sonarr prowlarr; do printf '%-10s %s\n' "$s" "$(systemctl is-active "$s" 2>&1)"; done
+    # deluged is a plain process (python3 /usr/bin/deluged), not a systemd unit
+    printf '%-10s %s\n' deluged "$(pgrep -f /usr/bin/deluged >/dev/null && echo running || echo NOT RUNNING)"
+    printf '%-10s %s\n' deluge-rpc "$(ss -Htln '( sport = :58846 )' | grep -q . && echo listening || echo NOT LISTENING)"
+    section "VPN"; ip -brief addr show tun0 2>&1 || echo "tun0 missing"
+    section "NFS mounts (5s responsiveness check)"
+    findmnt -t nfs,nfs4 -no TARGET | while read -r m; do
+      if timeout 5 stat -t "$m" >/dev/null 2>&1; then echo "ok    $m"; else echo "HUNG  $m"; fi
+    done
+    ;;
+  nuc:deluge-list)
+    want_args 0; exec python3 "$LIB/deluge_list.py" ;;
+
+  pihole:status)
+    status_common
+    section "pi"; vcgencmd get_throttled; vcgencmd measure_temp
+    section "pihole-FTL"; systemctl is-active pihole-FTL
+    section "DNS test"; t dig +time=3 +tries=1 +short @127.0.0.1 nathanrahm.com A
+    section "uptime-kuma"; docker inspect -f '{{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{end}}' uptime-kuma 2>&1
+    section "uptime-kuma monitors (times UTC; 'since' = last status change)"
+    # Read-only query of Kuma's own SQLite DB inside its container (WAL mode: read in place, never copy just kuma.db)
+    timeout 20 docker exec -i uptime-kuma sqlite3 -readonly -separator ' | ' /app/data/kuma.db <<'SQL' 2>&1
+SELECT m.name,
+  CASE h.status WHEN 0 THEN 'DOWN' WHEN 1 THEN 'up' WHEN 2 THEN 'PENDING' WHEN 3 THEN 'maintenance' ELSE h.status END,
+  'since ' || COALESCE((SELECT substr(time,1,16) FROM heartbeat WHERE monitor_id=m.id AND important=1 ORDER BY time DESC LIMIT 1), '?'),
+  'last ' || substr(h.time,12,5),
+  CASE WHEN h.status != 1 THEN substr(COALESCE(h.msg,''),1,120) ELSE '' END
+FROM monitor m JOIN heartbeat h ON h.id = (SELECT id FROM heartbeat WHERE monitor_id=m.id ORDER BY time DESC LIMIT 1)
+WHERE m.active = 1
+ORDER BY h.status, m.name;
+SQL
+    ;;
+
+  *) die "verb '$VERB' not allowed for $ROLE" ;;
+esac

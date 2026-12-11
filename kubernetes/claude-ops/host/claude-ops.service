@@ -1,0 +1,31 @@
+# /etc/systemd/system/claude-ops.service — Claude Code Remote Control server for phone access to len.
+# Logs: journalctl -u claude-ops   Status: systemctl status claude-ops
+# If it ends up "failed" (e.g. login expired): sudo -iu claude-ops claude  -> /login, then systemctl restart claude-ops
+[Unit]
+Description=Claude Code Remote Control (len-ops)
+After=network-online.target k3s.service
+Wants=network-online.target
+# Stop retrying after 5 failures in 10 min so a broken login shows up as "failed" rather than looping forever
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+User=claude-ops
+Group=claude-ops
+WorkingDirectory=/var/lib/claude-ops/ops
+Environment=HOME=/var/lib/claude-ops
+Environment=KUBECONFIG=/var/lib/claude-ops/.kube/config
+Environment=PATH=/var/lib/claude-ops/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/var/lib/claude-ops/.local/bin/claude remote-control --name len-ops --spawn=same-dir --permission-mode default
+Restart=always
+RestartSec=30
+
+# len runs ~75% memory used; keep this bounded
+MemoryMax=2G
+# Read-only filesystem except its own home; sudo needs its timestamp dir
+ProtectSystem=strict
+ReadWritePaths=/var/lib/claude-ops -/run/sudo
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

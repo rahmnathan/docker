@@ -1,0 +1,38 @@
+#!/bin/bash
+# /usr/local/bin/ops-prom — read-only Prometheus/Alertmanager via the k8s API service proxy (RBAC: GET only).
+#   ops-prom alerts                    active Alertmanager alerts (name, severity, since, where, summary)
+#   ops-prom query 'PROMQL'            instant query, one line per series
+#   ops-prom range 'PROMQL' [6h] [N]   range query over the last 6h (s/m/h/d), N≈points per series (default 12)
+set -euo pipefail
+P=/api/v1/namespaces/monitoring/services
+PROM="$P/kube-prometheus-stack-prometheus:9090/proxy/api/v1"
+AM="$P/kube-prometheus-stack-alertmanager:9093/proxy/api/v2"
+get() { kubectl get --raw "$1" 2>/dev/null || { echo "request failed (bad PromQL, or Prometheus/Alertmanager/API server down)" >&2; exit 1; }; }
+enc() { jq -rn --arg v "$1" '$v|@uri'; }
+labels='(.metric | to_entries | map(select(.key != "__name__")) | map("\(.key)=\(.value)") | join(",")) as $l | "\(.metric.__name__ // "")\(if $l == "" then "" else "{\($l)}" end)"'
+
+case "${1:-}" in
+  alerts)
+    get "$AM/alerts?active=true&silenced=false&inhibited=false" | jq -r '
+      map(select(.labels.alertname | IN("Watchdog", "InfoInhibitor") | not)) |
+      if length == 0 then "no active alerts" else
+      sort_by(.startsAt) | .[] |
+      "\(.labels.alertname) [\(.labels.severity // "-")] since \(.startsAt[0:16])Z  \(.labels.namespace // "")\(if .labels.pod then "/" + .labels.pod else "" end)\n    \(.annotations.summary // .annotations.description // "" | .[0:200])"
+      end' ;;
+  query)
+    [[ $# -eq 2 ]] || { echo "usage: ops-prom query 'PROMQL'" >&2; exit 2; }
+    get "$PROM/query?query=$(enc "$2")" | jq -r "
+      if .status != \"success\" then \"error: \(.error)\" else
+      .data.result[] | \"\($labels)  \(.value[1])\" end" ;;
+  range)
+    [[ $# -ge 2 && $# -le 4 ]] || { echo "usage: ops-prom range 'PROMQL' [6h] [points]" >&2; exit 2; }
+    dur="${3:-6h}"; pts="${4:-12}"
+    [[ "$pts" =~ ^[0-9]+$ && "$pts" -ge 2 && "$pts" -le 200 ]] || { echo "points 2..200" >&2; exit 2; }
+    [[ "$dur" =~ ^([0-9]+)([smhd])$ ]] || { echo "duration like 30m, 6h, 2d" >&2; exit 2; }
+    n=${BASH_REMATCH[1]}; case ${BASH_REMATCH[2]} in s) m=1;; m) m=60;; h) m=3600;; d) m=86400;; esac
+    secs=$((n * m)); end=$(date +%s); start=$((end - secs)); step=$(( secs / pts > 15 ? secs / pts : 15 ))
+    get "$PROM/query_range?query=$(enc "$2")&start=$start&end=$end&step=$step" | jq -r "
+      if .status != \"success\" then \"error: \(.error)\" else
+      .data.result[] | \"\($labels)\n  \" + ([.values[] | \"\(.[0] | strflocaltime(\"%H:%M\"))=\(.[1] | tonumber | (. * 100 | round) / 100)\"] | join(\" \")) end" ;;
+  *) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

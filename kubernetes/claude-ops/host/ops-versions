@@ -1,0 +1,17 @@
+#!/bin/bash
+# /usr/local/bin/ops-versions — what is running right now, one line per component (read-only).
+# Sections: images (k8s pods), charts (helm.sh/chart labels), k3s, host docker images (+ image build date).
+set -euo pipefail
+echo "## k8s images (namespace  image)"
+kubectl get pods -A -o json | jq -r '.items[] | .metadata.namespace as $ns |
+  ((.spec.containers // []) + (.spec.initContainers // []))[] | "\($ns)  \(.image)"' | sort -u
+echo
+echo "## helm charts from workload labels (namespace  chart-version)"
+kubectl get deploy,sts,ds -A -o json | jq -r '.items[] |
+  select(.metadata.labels["helm.sh/chart"]) | "\(.metadata.namespace)  \(.metadata.labels["helm.sh/chart"])"' | sort -u
+echo
+echo "## k3s"
+kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.kubeletVersion}{"\n"}'
+echo
+echo "## host docker on len (container  image  image-created)"
+sudo -n /usr/local/sbin/ops-docker images

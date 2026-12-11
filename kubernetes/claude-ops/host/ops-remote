@@ -1,0 +1,16 @@
+#!/bin/bash
+# /usr/local/bin/ops-remote — run an allowlisted command on another homelab host as claude-ops.
+#   ops-remote nas    status | library-index | plan-movie REL NAME | import-movie REL NAME
+#                     plan-audiobook REL TITLE | import-audiobook REL TITLE
+#   ops-remote nuc    status | deluge-list
+#   ops-remote pihole status
+# Each argument is base64-encoded so names with spaces/quotes/brackets can't be reinterpreted by a shell.
+# The remote side (ops-remote-server, an authorized_keys forced command) validates everything again.
+set -euo pipefail
+host="${1:-}"; verb="${2:-}"
+case "$host" in nas|nuc|pihole) ;; *) echo "usage: ops-remote nas|nuc|pihole VERB [ARGS...]" >&2; exit 2;; esac
+[[ "$verb" =~ ^[a-z-]+$ ]] || { echo "bad verb" >&2; exit 2; }
+shift 2
+cmd="$verb"
+for a in "$@"; do cmd+=" $(printf '%s' "$a" | base64 -w0)"; done
+exec ssh -F "$HOME/.ssh/config" "ops-$host" "$cmd"

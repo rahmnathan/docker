@@ -1,0 +1,42 @@
+#!/bin/bash
+# /usr/local/bin/ops-upstream — latest upstream releases from fixed public APIs (read-only, no auth).
+#   ops-upstream gh OWNER/REPO [N]        last N (default 8, max 30) GitHub releases: tag, date, prerelease, notes excerpt
+#   ops-upstream gh-notes OWNER/REPO TAG  full release notes for one tag (trimmed to 20k chars)
+#   ops-upstream chart REPO/CHART         Artifact Hub: latest chart version, appVersion, date + recent versions
+#   ops-upstream hub NAMESPACE/REPO [FILTER]  Docker Hub tags by last update (FILTER = regex on tag name)
+#   ops-upstream k3s                      k3s release channels (stable/latest + per-minor)
+# GitHub's anonymous API allows ~60 requests/hour: one call per repo is plenty for a weekly check.
+set -euo pipefail
+UA="homelab-update-check"
+get() { curl -fsSL --max-time 20 -A "$UA" "$@"; }
+name_re='^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'
+die() { echo "ops-upstream: $*" >&2; exit 2; }
+
+case "${1:-}" in
+  gh)
+    [[ "${2:-}" =~ $name_re ]] || die "usage: gh OWNER/REPO [N]"
+    n="${3:-8}"; [[ "$n" =~ ^[0-9]+$ && $n -ge 1 && $n -le 30 ]] || die "N must be 1..30"
+    get -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$2/releases?per_page=$n" |
+      jq -r '.[] | select(.draft | not) |
+        "### \(.tag_name)  \(.published_at[0:10])\(if .prerelease then "  (prerelease)" else "" end)\n\((.body // "") | gsub("\r"; "") | .[0:1500])\n"' ;;
+  gh-notes)
+    [[ "${2:-}" =~ $name_re && "${3:-}" =~ ^[A-Za-z0-9._+-]+$ ]] || die "usage: gh-notes OWNER/REPO TAG"
+    get -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$2/releases/tags/$3" |
+      jq -r '"### \(.tag_name)  \(.published_at[0:10])\n\((.body // "") | gsub("\r"; "") | .[0:20000])"' ;;
+  chart)
+    [[ "${2:-}" =~ $name_re ]] || die "usage: chart REPO/CHART (Artifact Hub names)"
+    get "https://artifacthub.io/api/v1/packages/helm/$2" |
+      jq -r '"latest: \(.version)  appVersion: \(.app_version // "-")  published: \(.ts | todate | .[0:10])",
+             "recent: \([.available_versions[]?.version][0:10] | join(" "))"' ;;
+  hub)
+    [[ "${2:-}" =~ $name_re ]] || die "usage: hub NAMESPACE/REPO [FILTER] (official images: library/NAME)"
+    filter="${3:-.}"
+    get "https://hub.docker.com/v2/repositories/$2/tags?page_size=100&ordering=last_updated" |
+      jq -r --arg f "$filter" '.results[] | select(.name | test($f)) | "\(.name)  \(.last_updated[0:10])"' | head -20 ;;
+  k3s)
+    get "https://update.k3s.io/v1-release/channels" |
+      jq -r '.data[] | "\(.id)  \(.latest)"' > /tmp/k3s-channels.$$
+    grep -E '^(stable|latest) ' /tmp/k3s-channels.$$; grep -E '^v1\.[0-9]+ ' /tmp/k3s-channels.$$ | sort -V | tail -4
+    rm -f /tmp/k3s-channels.$$ ;;
+  *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

@@ -1,0 +1,122 @@
+# kubectl apply -f rbac.yaml
+#
+# Identity for the Claude Code Remote Control service on len (see README.md).
+# Read-only: built-in `view` (no Secrets) + cluster-scoped reads and CRDs that `view` leaves out.
+# No write verbs anywhere. Helm releases are stored as Secrets, so `helm list` will not work — by design.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: claude-ops
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: claude-ops
+  namespace: claude-ops
+---
+# Long-lived token for the kubeconfig on len (install.sh reads it with root kubectl; never leaves the host).
+# Rotate: kubectl -n claude-ops delete secret claude-ops-token && kubectl apply -f rbac.yaml, then re-run install.sh.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: claude-ops-token
+  namespace: claude-ops
+  annotations:
+    kubernetes.io/service-account.name: claude-ops
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: claude-ops-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: claude-ops
+    namespace: claude-ops
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: claude-ops-read
+rules:
+  - apiGroups: [""]
+    resources: [nodes, persistentvolumes]
+    verbs: [get, list, watch]
+  - apiGroups: [metrics.k8s.io]
+    resources: [nodes, pods]
+    verbs: [get, list]
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses]
+    verbs: [get, list, watch]
+  - apiGroups: [apiextensions.k8s.io]
+    resources: [customresourcedefinitions]
+    verbs: [get, list, watch]
+  # CRDs in use on this cluster (helm.cattle.io / k3s.cattle.io deliberately left out: HelmChart values can hold secrets)
+  - apiGroups:
+      - gateway.networking.k8s.io
+      - gateway.networking.x-k8s.io
+      - gateway.envoyproxy.io
+      - cert-manager.io
+      - acme.cert-manager.io
+      - postgresql.cnpg.io
+      - monitoring.coreos.com
+      - nvidia.com
+      - nfd.k8s-sigs.io
+      - elasticsearch.k8s.elastic.co
+      - kibana.k8s.elastic.co
+      - logstash.k8s.elastic.co
+      - beat.k8s.elastic.co
+      - agent.k8s.elastic.co
+      - apm.k8s.elastic.co
+    resources: ["*"]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: claude-ops-read
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: claude-ops-read
+subjects:
+  - kind: ServiceAccount
+    name: claude-ops
+    namespace: claude-ops
+---
+# Read-only Prometheus + Alertmanager APIs through the API server's service proxy (GET only:
+# queries work, Alertmanager silences/POSTs don't). Used by the `ops-prom` helper on len.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: claude-ops-prometheus
+  namespace: monitoring
+rules:
+  - apiGroups: [""]
+    resources: [services/proxy]
+    resourceNames:
+      - kube-prometheus-stack-prometheus
+      - kube-prometheus-stack-prometheus:9090
+      - kube-prometheus-stack-prometheus:http-web
+      - kube-prometheus-stack-alertmanager
+      - kube-prometheus-stack-alertmanager:9093
+      - kube-prometheus-stack-alertmanager:http-web
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: claude-ops-prometheus
+  namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: claude-ops-prometheus
+subjects:
+  - kind: ServiceAccount
+    name: claude-ops
+    namespace: claude-ops

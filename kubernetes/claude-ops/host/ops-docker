@@ -1,0 +1,36 @@
+#!/bin/bash
+# /usr/local/sbin/ops-docker — read-only view of len's host Docker for the claude-ops user.
+# claude-ops is NOT in the docker group (that is root-equivalent); sudoers lets it run only this script.
+#   ops-docker ps                  -> docker ps -a
+#   ops-docker logs NAME [LINES]   -> last LINES (default 200, max 2000) log lines of an allowlisted container
+#   ops-docker inspect-state NAME  -> state/health/restart count of an allowlisted container
+#   ops-docker images              -> each running container's image and when that image was built
+set -euo pipefail
+
+ALLOWED=(haproxy openvpn openvpn-tcp openvpn-http wireguard
+         protonmail_protonmail-bridge_1 ddns_cloudflare-nathanrahm-ddns_1)
+
+allowed() { local c; for c in "${ALLOWED[@]}"; do [[ "$1" == "$c" ]] && return 0; done; return 1; }
+usage() { echo "usage: ops-docker ps | images | logs NAME [LINES] | inspect-state NAME" >&2; echo "containers: ${ALLOWED[*]}" >&2; exit 2; }
+
+case "${1:-}" in
+  ps)
+    [[ $# -eq 1 ]] || usage
+    exec /usr/bin/docker ps -a --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}' ;;
+  images)
+    [[ $# -eq 1 ]] || usage
+    /usr/bin/docker ps --format '{{.Names}} {{.Image}}' | while read -r n img; do
+      printf '%s  %s  %s\n' "$n" "$img" "$(/usr/bin/docker image inspect -f '{{.Created}}' "$img" 2>/dev/null | cut -c1-10)"
+    done ;;
+  logs)
+    [[ $# -ge 2 && $# -le 3 ]] || usage
+    allowed "$2" || { echo "container not allowed: $2" >&2; usage; }
+    lines="${3:-200}"
+    [[ "$lines" =~ ^[0-9]+$ && "$lines" -ge 1 && "$lines" -le 2000 ]] || usage
+    exec /usr/bin/docker logs --timestamps --tail "$lines" "$2" 2>&1 ;;
+  inspect-state)
+    [[ $# -eq 2 ]] || usage
+    allowed "$2" || { echo "container not allowed: $2" >&2; usage; }
+    exec /usr/bin/docker inspect --format '{{.Name}} status={{.State.Status}} running={{.State.Running}} restarts={{.RestartCount}} started={{.State.StartedAt}} exit={{.State.ExitCode}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}n/a{{end}}' "$2" ;;
+  *) usage ;;
+esac

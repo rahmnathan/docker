@@ -1,0 +1,25 @@
+# ~claude-ops/.ssh/config — every host runs only ops-remote-server (forced command), see ../remote/
+Host ops-*
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+    BatchMode yes
+    StrictHostKeyChecking yes
+    UserKnownHostsFile ~/.ssh/known_hosts
+    ConnectTimeout 8
+    ServerAliveInterval 15
+    ServerAliveCountMax 2
+    ForwardAgent no
+    ForwardX11 no
+    RequestTTY no
+
+Host ops-nas
+    HostName 10.0.0.195
+    User root
+
+Host ops-nuc
+    HostName 10.0.0.8
+    User nathan
+
+Host ops-pihole
+    HostName 10.0.0.125
+    User nathan

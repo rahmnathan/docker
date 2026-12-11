@@ -1,0 +1,3 @@
+# /etc/sudoers.d/claude-ops (mode 0440) — the only privileged thing claude-ops may run.
+# The script validates its own arguments; the trailing * lets it receive them.
+claude-ops ALL=(root) NOPASSWD: /usr/local/sbin/ops-docker, /usr/local/sbin/ops-docker *
