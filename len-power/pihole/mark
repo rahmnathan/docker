@@ -1,0 +1,15 @@
+#!/bin/sh
+# Forced command for len's "len-power@len" key (pihole ~/.ssh/authorized_keys).
+# Records the state len reports: up | down | down-ups.
+set -eu
+d="$HOME/.local/state/len-power"
+mkdir -p "$d"
+cmd="${SSH_ORIGINAL_COMMAND:-}"
+case "$cmd" in
+  up|down|down-ups) ;;
+  *) logger -t len-power "refused command from len key: $(printf '%.40s' "$cmd" | tr -cd '[:alnum:] ._-')"
+     echo refused; exit 2 ;;
+esac
+printf '{"state": "%s", "ts": %s}\n' "$cmd" "$(date +%s)" > "$d/len-state.json.tmp"
+mv "$d/len-state.json.tmp" "$d/len-state.json"
+logger -t len-power "len reported '$cmd'"

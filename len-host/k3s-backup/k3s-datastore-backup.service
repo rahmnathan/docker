@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up k3s datastore, token and TLS material to the NAS (age-encrypted)
+After=k3s.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/k3s-datastore-backup.sh
+Nice=10
+IOSchedulingClass=idle

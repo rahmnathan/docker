@@ -1,0 +1,10 @@
+[Unit]
+  Description=Enable Wake-on-LAN
+  After=network.target
+
+  [Service]
+  Type=oneshot
+  ExecStart=/sbin/ethtool -s enp3s0 wol g
+
+  [Install]
+  WantedBy=multi-user.target

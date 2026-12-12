@@ -1,0 +1,32 @@
+#!/bin/sh
+# Tell the pihole watcher whether len is up or shutting down on purpose.
+# Installed to /usr/local/sbin/ and run by len-power-state.service:
+#   ExecStart -> "up"    (retries for ~2 min while the network settles)
+#   ExecStop  -> "down", or "down-ups" when NUT started the shutdown
+#                (upsmon creates /etc/killpower before running SHUTDOWNCMD)
+# A hard freeze sends nothing, so the watcher's last record stays "up".
+# Always exits 0: a failed report must never block boot or shutdown.
+set -u
+
+case "${1:-}" in
+  up)   state=up;   tries=12 ;;
+  stop) tries=3
+        if [ -e /etc/killpower ]; then state=down-ups; else state=down; fi ;;
+  *)    echo "usage: $0 up|stop" >&2; exit 0 ;;
+esac
+
+i=0
+while :; do
+  if ssh -F /dev/null -i /etc/len-power/id_ed25519 \
+       -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=5 \
+       -o UserKnownHostsFile=/etc/len-power/known_hosts -o StrictHostKeyChecking=yes \
+       nathan@10.0.0.125 "$state" >/dev/null 2>&1; then
+    logger -t len-power "reported '$state' to pihole"
+    exit 0
+  fi
+  i=$((i + 1))
+  [ "$i" -ge "$tries" ] && break
+  sleep 5
+done
+logger -t len-power "FAILED to report '$state' to pihole after $tries tries"
+exit 0

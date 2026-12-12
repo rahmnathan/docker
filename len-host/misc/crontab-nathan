@@ -1,0 +1,2 @@
+# nathan's crontab on len (weekly Docker cleanup of Jenkins build-image leftovers)
+30 4 * * 0 /usr/bin/docker image prune -af --filter until=168h 2>&1 | logger -t docker-prune; /usr/bin/docker volume ls -q --filter dangling=true | grep "^pack-cache-" | xargs -r /usr/bin/docker volume rm 2>&1 | logger -t docker-prune

@@ -1,0 +1,8 @@
+[Unit]
+Description=Delete pods stuck after GPU admission errors (post-reboot race with NVIDIA device plugin)
+After=k3s.service
+Wants=k3s.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cleanup-gpu-admission-pods.sh

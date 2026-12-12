@@ -1,0 +1,9 @@
+[Unit]
+Description=Periodically clean up pods that failed GPU admission
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=15min
+
+[Install]
+WantedBy=timers.target

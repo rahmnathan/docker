@@ -1,0 +1,17 @@
+[Unit]
+Description=Report len power state (up / clean shutdown) to the pihole power-cycle watcher
+Documentation=file:///home/nathan/development/workspaces/docker/len-power/README.md
+# Started after the network is up, so it is stopped (ExecStop runs) before the network goes down.
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/len-power-state up
+ExecStop=/usr/local/sbin/len-power-state stop
+TimeoutStartSec=150
+TimeoutStopSec=40
+
+[Install]
+WantedBy=multi-user.target

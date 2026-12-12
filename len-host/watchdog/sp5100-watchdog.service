@@ -1,0 +1,13 @@
+[Unit]
+Description=Load SP5100 TCO hardware watchdog (Ubuntu blacklists it; explicit modprobe bypasses the blacklist)
+DefaultDependencies=no
+Before=sysinit.target
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/modprobe sp5100_tco
+
+[Install]
+WantedBy=sysinit.target
