@@ -1,6 +1,7 @@
-# BackendTrafficPolicy for Nextcloud
-# Replaces nginx.ingress.kubernetes.io/proxy-body-size: 12G
-# Allows large file uploads and long-running downloads
+# BackendTrafficPolicy for Nextcloud: long timeouts for large uploads/downloads.
+# No requestBuffer (removed 2026-12-12): it was a mistranslation of nginx proxy-body-size (an nginx upload *limit*;
+# Envoy has no default body limit). requestBuffer made Envoy hold each whole request (up to 4 GB) in memory before
+# forwarding, and it breaks WebSocket upgrades (403 upgrade_failed).
 
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
@@ -12,9 +13,6 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: nextcloud
-  # Note: Envoy max is ~4GB (4294967295 bytes). For larger uploads, Nextcloud handles chunking.
-  requestBuffer:
-    limit: "4294967295"
   # Timeout settings for large file downloads
   timeout:
     http:

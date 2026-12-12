@@ -37,7 +37,7 @@ You are running on **len** (10.0.0.33), the single-node k3s homelab server, as t
 ## Known failure modes
 - **Hard freezes** of len (hardware suspected). After an unclean reboot the 3 GPU pods (frigate, open-webui-ollama, swarm-ui) show `UnexpectedAdmissionError`; replacements come up on their own and a timer (`cleanup-gpu-admission-pods.timer`) deletes the leftovers. Check `journalctl --list-boots` for recent reboots.
 - **WebSocket 403 `upgrade_failed`** from Envoy = a BackendTrafficPolicy with `requestBuffer` on that route.
-- Memory is tight (~75% used, no swap); heavy Java apps + 3 Elasticsearch pods. Check `kubectl top`, `free -h`, `/proc/pressure/*`.
+- Memory is tight (~75% used, no swap); heavy Java apps + Elasticsearch (single node since 2026-12-12). Check `kubectl top`, `free -h`, `/proc/pressure/*`.
 - Disk is a single SATA SSD; `df -h /`.
 - Host Docker containers: haproxy, openvpn, openvpn-tcp, openvpn-http, wireguard, protonmail bridge, cloudflare ddns.
 - Uptime Kuma (on the pihole Pi) is the external monitor; Prometheus/Alertmanager run in-cluster.

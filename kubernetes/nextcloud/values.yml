@@ -27,6 +27,10 @@ nextcloud:
   host: nextcloud.nathanrahm.com
   username: nrahm
   password: <password>
+  # 1G (default 512M): movie/large-image preview generation exhausted 512M (Image.php) - 2026-12-12
+  extraEnv:
+    - name: PHP_MEMORY_LIMIT
+      value: 1024M
 #  mail:
 #    enabled: true
 #    fromAddress: support
@@ -48,6 +52,15 @@ nextcloud:
       $CONFIG = array (
         'trusted_proxies' => array ('10.42.0.0/16'),
         'forwarded_for_headers' => array ('HTTP_X_FORWARDED_FOR'),
+      );
+    # overwrite.cli.url: was https://localhost (links from background jobs/CLI, and setupchecks probed localhost and
+    # missed the HSTS header Envoy sets). mail_smtpmode null: user doesn't want Nextcloud sending mail (2026-12-12;
+    # the old SMTP host mail.nathanrahm.com never resolved anyway).
+    homelab.config.php: |-
+      <?php
+      $CONFIG = array (
+        'overwrite.cli.url' => 'https://nextcloud.nathanrahm.com',
+        'mail_smtpmode' => 'null',
       );
     previews.config.php: |-
       <?php
