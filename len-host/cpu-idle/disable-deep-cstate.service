@@ -1,0 +1,13 @@
+[Unit]
+Description=Disable deepest CPU idle state (acpi_idle state2 = C2/CC6) - trial fix for len's low-load hard freezes
+Documentation=file:///home/nathan/development/workspaces/docker/len-host/README.md
+After=sysinit.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Revert: systemctl disable --now disable-deep-cstate && echo 0 | tee /sys/devices/system/cpu/cpu*/cpuidle/state2/disable
+ExecStart=/bin/sh -c 'for f in /sys/devices/system/cpu/cpu*/cpuidle/state2/disable; do echo 1 > "$f"; done'
+
+[Install]
+WantedBy=multi-user.target

@@ -20,6 +20,8 @@ Related host-level pieces with their own folders: `../len-power/` (power-cycle w
 | k3s datastore lost/corrupt | `k3s-backup/` | Nightly 01:30 age-encrypted backup to NAS → S3 | Restore-tested 2026-12-06 |
 | Something's down and you're away | Uptime Kuma on the pihole (8 HTTP monitors) + ntfy "Homelab" topic | Alerts; the len-power watcher alerts on the same topic | Working |
 
+Trial fixes in place (from 2026-12-12): BIOS RAM/PBO at stock (below) and **deepest CPU idle state disabled** (`cpu-idle/disable-deep-cstate.service`; measured cost ≈ 0 W on the UPS: 18.5% vs 18.6% load). Freezes happened at light load (CPU 6-13%), which fits the known Ryzen deep-idle freeze. Judge around mid-January 2027; next suspect is the old PSU.
+
 Root cause of the freezes is still open (suspected Zen 3 on B350 firmware/hardware). See BIOS below.
 
 ## BIOS (ASUS ROG STRIX B350-F, BIOS 6203)
@@ -54,6 +56,7 @@ enable the `.timer`/`.service` units, `sysctl --system`. Re-run `../len-power/le
 | `gpu-pod-cleanup/*` | `.sh` → `/usr/local/sbin/`, units → `/etc/systemd/system/` | |
 | `k3s-backup/*` | same | Encrypted to laptop age key `age14t08…` (also in password manager) |
 | `nut/*` | `/etc/nut/` (root:nut 640), `ups-shutdown.sh` → `/usr/local/sbin/` | `upsmon.conf` password redacted; `upsd.users` not copied (passwords). Comment lines stripped. No `NOTIFYCMD`: UPS events (on battery, replace battery) only go to the console, so there are no alerts |
+| `cpu-idle/disable-deep-cstate.service` | `/etc/systemd/system/` | Writes 1 to `cpuidle/state2/disable` on all CPUs at boot. Revert command in the unit |
 | `misc/wol-enable.service` | `/etc/systemd/system/` | Wake-on-LAN on `enp3s0` (magic packet can power len on from off) |
 | `misc/crontab-nathan` | `crontab -l` as nathan | Weekly Docker image/volume prune |
 
