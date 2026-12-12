@@ -41,6 +41,14 @@ nextcloud:
 #  defaultConfigs:
 #    smtp.config.php: false
   configs:
+    # Envoy pods (pod CIDR) are the reverse proxy; real client is the last X-Forwarded-For entry
+    # (HAProxy → PROXY protocol → Envoy). Without this, logs and brute-force throttling saw only the Envoy pod IP.
+    trusted-proxies.config.php: |-
+      <?php
+      $CONFIG = array (
+        'trusted_proxies' => array ('10.42.0.0/16'),
+        'forwarded_for_headers' => array ('HTTP_X_FORWARDED_FOR'),
+      );
     previews.config.php: |-
       <?php
       $CONFIG = array (

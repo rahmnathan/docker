@@ -9,7 +9,9 @@ eck-elasticsearch:
   version: 9.5.7
   nodeSets:
     - name: default
-      count: 3
+      # Single node (2026-12-12, was 3): all on one host anyway, so replicas gave no redundancy, just 2x disk and 3x RAM.
+      # Index replicas are 0 (elk/logs-custom-template.json + existing indices); going back to >1 node needs replicas re-enabled.
+      count: 1
       config:
         # Comment out when setting the vm.max_map_count via initContainer, as these are mutually exclusive.
         # For production workloads, it is strongly recommended to increase the kernel setting vm.max_map_count to 262144
@@ -23,9 +25,9 @@ eck-elasticsearch:
             - name: elasticsearch
               resources:
                 limits:
-                  memory: 2Gi
+                  memory: 3Gi
                 requests:
-                  memory: 2Gi
+                  memory: 3Gi
 eck-kibana:
   enabled: true
   version: 9.5.7

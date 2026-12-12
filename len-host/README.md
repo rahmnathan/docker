@@ -34,6 +34,15 @@ Changed **2026-12-12** to test whether the freezes stop (photo taken at save tim
 If it freezes again with these: next try Power Supply Idle Control = Typical Current Idle (Advanced → AMD CBS, if it exists)
 or Global C-state Control / Linux C6 disable, then a BIOS update past 6203. Change one thing at a time.
 
+## Alerts (2026-12-12, `alerts/`)
+- **UPS → ntfy:** `upsmon.conf` `NOTIFYCMD /usr/local/sbin/ups-notify.sh` + `NOTIFYFLAG` ONLINE, ONBATT, LOWBATT, FSD, SHUTDOWN,
+  REPLBATT, NOCOMM. Script reads `NTFY_URL` from `/etc/homelab-alerts.env` (root:nut 640, not in git; same topic as Kuma).
+  Logs: `journalctl -t ups-notify`.
+- **k3s backup → Kuma:** drop-in `k3s-datastore-backup.service.d/kuma-push.conf` pushes to Kuma after each successful run.
+- Install/update: copy `alerts/` to len as `~/alerts-stage` plus a `homelab-alerts.env` (`NTFY_URL="…"`,
+  `KUMA_K3S_BACKUP_URL="http://10.0.0.125:3001/api/push/<token>?status=up&msg=OK"`), then `sudo sh ~/alerts-stage/install.sh`.
+- Other backup monitors and Kuma setup: `../pihole/README.md`.
+
 ## Runbooks
 **After a freeze:** note the date and what the screen and the board's Q-LEDs showed. Then check
 `journalctl --list-boots`, `journalctl -b -1 -n 50` (where the log stops), `ls /var/crash`,

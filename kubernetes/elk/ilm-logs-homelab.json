@@ -1,0 +1,17 @@
+{
+  "_comment": "ILM policy logs-homelab (2026-12-12): 90-day retention for logs-* data streams (user chose 90 over 60). Weekly rollover so data is kept 90-97 days. Wired in via index.lifecycle.name in elk/logs-custom-template.json (new backing indices) and set on existing ones with PUT logs-generic-default/_settings. Apply: PUT _ilm/policy/logs-homelab with this file minus _comment.",
+  "policy": {
+    "phases": {
+      "hot": {
+        "min_age": "0ms",
+        "actions": {
+          "rollover": { "max_age": "7d", "max_primary_shard_size": "50gb" }
+        }
+      },
+      "delete": {
+        "min_age": "90d",
+        "actions": { "delete": {} }
+      }
+    }
+  }
+}

@@ -1,0 +1,86 @@
+# Daily check that CNPG backups are fresh → Uptime Kuma push monitor "Backup: Postgres (CNPG)" (on the pihole).
+# Pushes status=up if the last successful base backup is < 26h old and WAL archiving works, else status=down
+# (and if this job stops running, Kuma alerts after 26h without a push).
+# PREREQ (push URL is not in git; token lives in pihole ~/.config/kuma-setup/push-tokens.json):
+#   kubectl -n postgres-18 create secret generic kuma-push-cnpg --from-literal=url=http://10.0.0.125:3001/api/push/<token>
+# kubectl apply -f postgres-cloudnative/backup-check.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backup-check
+  namespace: postgres-18
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: backup-check
+  namespace: postgres-18
+rules:
+  - apiGroups: ["postgresql.cnpg.io"]
+    resources: ["clusters"]
+    resourceNames: ["postgres"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: backup-check
+  namespace: postgres-18
+subjects:
+  - kind: ServiceAccount
+    name: backup-check
+    namespace: postgres-18
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: backup-check
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-check
+  namespace: postgres-18
+spec:
+  schedule: "30 3 * * *"   # after the 02:00 ScheduledBackup
+  timeZone: America/Los_Angeles
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          serviceAccountName: backup-check
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+          containers:
+            - name: check
+              image: alpine/k8s:1.37.3
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: PUSH_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: kuma-push-cnpg
+                      key: url
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  c=$(kubectl -n postgres-18 get cluster postgres -o json)
+                  last=$(echo "$c" | jq -r '.status.lastSuccessfulBackup // empty')
+                  arch=$(echo "$c" | jq -r '[.status.conditions[]? | select(.type=="ContinuousArchiving")][0].status // "Unknown"')
+                  if [ -z "$last" ]; then age=999999; else age=$(( $(date +%s) - $(echo "\"$last\"" | jq 'sub("\\.[0-9]+";"") | fromdateiso8601') )); fi
+                  hours=$(( age / 3600 ))
+                  if [ "$age" -lt 93600 ] && [ "$arch" = "True" ]; then status=up; else status=down; fi
+                  msg="last_backup_${hours}h_ago_archiving_${arch}"
+                  echo "$status $msg"
+                  curl -fsS -m 15 --retry 3 "${PUSH_URL}?status=${status}&msg=${msg}" >/dev/null
+              resources:
+                requests: { cpu: 10m, memory: 32Mi }
+                limits: { memory: 128Mi }
