@@ -27,6 +27,9 @@ export AWS_ACCESS_KEY_ID=<read-only key ID>
 export AWS_SECRET_ACCESS_KEY=<read-only key>
 ```
 
+The `AWS_…` names are only the standard variable names for S3-style storage. The backup is at **Backblaze**, not
+Amazon: these hold the Backblaze key from the paper, and the address above sends everything to Backblaze.
+
 ## 3. Look and restore
 
 Every command asks for the **backup password**. `--no-lock` is required, because the read-only key can't write

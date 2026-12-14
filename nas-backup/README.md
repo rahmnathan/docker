@@ -117,8 +117,8 @@ Read-only key:      <restic-restore key>
 
 | # | Step | Status |
 |---|---|---|
-| 1 | B2 account, bucket, keys; install; first backup | done 2026-12-13 (protection test passed; first upload started 21:20) |
-| 2 | Restore tests: (a) on the NAS, restore a Nextcloud folder + `postgres-backups/` and `diff -r` against the originals; (b) from the **laptop** with only the read-only key + password: `snapshots`, restore a few files | |
+| 1 | B2 account, bucket, keys; install; first backup | done 2026-12-13 (protection test passed; first upload started 21:20); finished 2026-12-14 04:26, 632 GiB in 7h) |
+| 2 | Restore tests: (a) on the NAS, restore a Nextcloud folder + `postgres-backups/` and `diff -r` against the originals; (b) from the **laptop** with only the read-only key + password: `snapshots`, restore a few files | (a) passed 2026-12-14: 18 GB restored in 12.5 min, all identical (only files newer than the snapshot differ); (b) passed 2026-12-14: laptop, values typed from the fire-safe paper (2nd password + read-only key) → snapshots listed, file restored with matching sha256, vault .kdbx downloaded and opened |
 | 3 | About 2 weeks of nightly runs with Kuma green (old sync keeps running at 02:00) | |
 | 4 | Retire the old sync: remove the `aws-backup.sh` line from the NAS root crontab (backup `/root/crontab.bak-*`), delete the Kuma monitor "Backup: NAS to S3" and its entry in `pihole/kuma-monitors.py` | |
 | 5 | About 90 days later (old bucket's versions age out), in the AWS console: **empty** `homelab-volume-backup-2` (removes all versions), delete it, delete IAM user `nas-backup-user`, remove `/root/.aws` and `/root/aws-backup.sh` on the NAS. Only then are the plaintext copies gone from AWS | |
