@@ -1,0 +1,13 @@
+# restic --exclude-file for the NAS PersistentVolumes backup (installed to /etc/restic-b2/excludes.txt).
+# A pattern without "/" matches any path component, so these also catch NFS "archived-..." copies of deleted PVs.
+# Re-creatable / not worth paying for:
+*monitoring-elasticsearch*
+*monitoring-logstash*
+*monitoring-prometheus-kube-prometheus-stack-prometheus-db*
+*swarm-ui-swarm-ui*
+*open-webui-open-webui*
+# Artifactory: build outputs and proxy caches; CI rebuilds them (user decision 2026-12-13)
+*artifactory-artifactory-volume*
+# Live Postgres data dir: copied while running = not a usable backup. The real DB backups are the CNPG/barman
+# objects in MinIO (postgres-backups/), which ARE included.
+*postgres-18-postgres-1-pvc*

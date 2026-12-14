@@ -1,0 +1,11 @@
+# /etc/systemd/system/restic-backup.timer — nightly 03:00 (after the old aws-backup.sh at 02:00 while both run)
+[Unit]
+Description=Nightly restic backup to B2
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

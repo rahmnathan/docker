@@ -30,6 +30,9 @@ MONITORS = [
          interval=28 * H, maxretries=0),
     dict(name="Backup: Postgres (CNPG)", type=MonitorType.PUSH, pushToken=TOKENS["cnpg"],
          interval=26 * H, maxretries=0),
+    # Encrypted restic backup of NAS PersistentVolumes to Backblaze B2 (docker/nas-backup/); pushes only if backup + checks pass.
+    dict(name="Backup: NAS restic (B2)", type=MonitorType.PUSH, pushToken=TOKENS["nas-restic"],
+         interval=26 * H, maxretries=0),
 ]
 
 

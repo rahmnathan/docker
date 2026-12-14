@@ -1,0 +1,15 @@
+# /etc/systemd/system/restic-backup.service — see /usr/local/sbin/restic-backup.sh
+# Run now: systemctl start --no-block restic-backup   Logs: journalctl -u restic-backup -f
+[Unit]
+Description=Encrypted backup of NAS PersistentVolumes to Backblaze B2 (restic)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/restic-backup.sh
+# First run uploads ~630 GB; later runs take minutes
+TimeoutStartSec=infinity
+Nice=10
+IOSchedulingClass=idle
+Environment=HOME=/root
