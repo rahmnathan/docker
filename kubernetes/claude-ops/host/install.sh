@@ -63,6 +63,7 @@ install -o root -g root -m 0755 ops-remote /usr/local/bin/ops-remote
 install -o root -g root -m 0755 ops-prom /usr/local/bin/ops-prom
 install -o root -g root -m 0755 ops-versions /usr/local/bin/ops-versions
 install -o root -g root -m 0755 ops-upstream /usr/local/bin/ops-upstream
+install -o root -g root -m 0755 ops-update-check /usr/local/bin/ops-update-check
 # Hand the PUBLIC key back to the installing user so it can be added to the targets' authorized_keys
 if [[ -n "${SUDO_USER:-}" ]]; then
   install -o "$SUDO_USER" -m 0644 "$H/.ssh/id_ed25519.pub" ./claude-ops-ssh.pub
@@ -80,9 +81,21 @@ if [[ ! -x "$H/.local/bin/claude" ]]; then
 fi
 sudo -u "$U" -H "$H/.local/bin/claude" --version
 
-echo "== systemd unit"
+echo "== ntfy URL for the scheduled update check (same Homelab topic as Kuma/UPS alerts)"
+install -d -o root -g "$U" -m 0750 /etc/claude-ops
+if [[ -f /etc/homelab-alerts.env ]]; then
+  grep '^NTFY_URL=' /etc/homelab-alerts.env > /etc/claude-ops/ntfy.env
+  chown root:"$U" /etc/claude-ops/ntfy.env; chmod 0640 /etc/claude-ops/ntfy.env
+else
+  echo "WARNING: /etc/homelab-alerts.env missing (docker/len-host/alerts/install.sh) — update check can't notify" >&2
+fi
+
+echo "== systemd units"
 install -o root -g root -m 0644 claude-ops.service /etc/systemd/system/claude-ops.service
+install -o root -g root -m 0644 claude-ops-update-check.service /etc/systemd/system/claude-ops-update-check.service
+install -o root -g root -m 0644 claude-ops-update-check.timer /etc/systemd/system/claude-ops-update-check.timer
 systemctl daemon-reload
+systemctl enable --now claude-ops-update-check.timer
 
 echo "== self-test"
 run() { sudo -u "$U" -H env KUBECONFIG="$KC" PATH="$H/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/bin" "$@"; }

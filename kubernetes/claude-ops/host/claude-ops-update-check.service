@@ -1,0 +1,21 @@
+# /etc/systemd/system/claude-ops-update-check.service — daily update check (see ops-update-check).
+# Run now: sudo systemctl start claude-ops-update-check   Logs: journalctl -u claude-ops-update-check
+[Unit]
+Description=Daily homelab update check (Claude Code headless, read-only)
+After=network-online.target k3s.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=claude-ops
+Group=claude-ops
+WorkingDirectory=/var/lib/claude-ops/ops
+Environment=HOME=/var/lib/claude-ops
+Environment=KUBECONFIG=/var/lib/claude-ops/.kube/config
+Environment=PATH=/var/lib/claude-ops/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/usr/local/bin/ops-update-check
+TimeoutStartSec=45min
+MemoryMax=1G
+ProtectSystem=strict
+ReadWritePaths=/var/lib/claude-ops -/run/sudo
+PrivateTmp=yes

@@ -44,6 +44,8 @@
       "WebFetch(domain:www.postgresql.org)",
       "WebFetch(domain:artifacthub.io)",
       "WebFetch(domain:github.com)",
+      "Read(~/.claude/skills/**)",
+      "Read(~/ops/**)",
       "Edit(~/ops/reports/**)"
     ],
     "deny": [

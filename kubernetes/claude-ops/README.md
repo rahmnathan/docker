@@ -17,16 +17,23 @@ An always-on Claude Code session on len that can be driven from the Claude phone
 - Chosen over the public Grafana: fewer moving parts (no HAProxy/Envoy/Grafana in the path) and doesn't rely on anonymous access.
 
 ## Update checks: `update-check` skill (added 2026-12-10)
-- **On demand only** (ask len-ops "run the update check"). No schedule yet: Claude Duet can't wake a Remote Control
-  session (it can only message one you were recently active in). Options if revisited: see CLAUDE_CONTEXT.
+- **Daily 08:00 (since 2026-12-13; weekly was the first plan)** via `claude-ops-update-check.timer` → `/usr/local/bin/ops-update-check`
+  runs `claude -p` headless as claude-ops in `~/ops` (same `settings.json` allowlist; in print mode anything not
+  allowlisted is refused, since nobody can approve it) and sends the phone summary to the Homelab ntfy topic
+  only when something is new (high if 🔴, default if 🟡), plus a low-priority summary every Monday as proof it runs;
+  "FAILED" at high if Claude errors (e.g. expired login).
+  URL in `/etc/claude-ops/ntfy.env` (root:claude-ops 640, copied from `/etc/homelab-alerts.env` by `install.sh`).
+  `Persistent=true` catches up after downtime. Run now: `sudo systemctl start claude-ops-update-check`;
+  logs `journalctl -u claude-ops-update-check` / `-t ops-update-check`. Follow-ups: ask len-ops on the phone, it reads
+  the newest report. Still works on demand too ("run the update check").
 - `ops-versions` (running: k8s images, chart labels, k3s, host Docker images + build dates) and `ops-upstream`
   (fixed public APIs only: GitHub releases, Artifact Hub, Docker Hub, k3s channels; argument-validated) +
   WebFetch limited to jenkins.io, postgresql.org, artifacthub.io, github.com. Report-only: never upgrades.
 - Skill files: `host/skills/update-check/` — `SKILL.md` (procedure, classes 🔴 security / 🟡 major / ⚪ routine /
   ⚫ unmaintained), `sources.md` (component → upstream), **`holds.md` (your hold decisions — edit here)**.
 - Output: `~claude-ops/ops/reports/YYYY-MM-DD.md` + `state.json` (so each item is reported once).
-- Why not a systemd timer + ntfy / Renovate / version-checker: see CLAUDE_CONTEXT (Duet delivers in-app, no public
-  ntfy topic, no unattended run without approvals; the others flag versions but can't judge significance).
+- Why a timer and not Duet: Duet can't wake a Remote Control session. Renovate / version-checker would only flag
+  versions; this judges significance (security vs routine) and applies `holds.md`.
 
 ## Other hosts: `ops-remote` (added 2026-12-10)
 - claude-ops has its own SSH key on len (`~claude-ops/.ssh/id_ed25519`, made by `install.sh`). On each target the

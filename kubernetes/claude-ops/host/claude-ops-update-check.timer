@@ -1,0 +1,12 @@
+# /etc/systemd/system/claude-ops-update-check.timer — daily 08:00 local; Persistent catches up a missed run
+# (len down/frozen at that time) at next boot. Next run: systemctl list-timers claude-ops-update-check
+[Unit]
+Description=Daily homelab update check
+
+[Timer]
+OnCalendar=*-*-* 08:00:00
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

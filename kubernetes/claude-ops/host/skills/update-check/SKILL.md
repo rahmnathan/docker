@@ -1,6 +1,6 @@
 ---
 name: update-check
-description: Weekly homelab update check - compare what's running on len (k8s apps, charts, k3s, host Docker) with upstream releases, flag security fixes and major upgrades, write a report and give a short summary. Use when asked to "run the update check", "any updates?", "check for security patches", or by the weekly Duet trigger. Also use to answer follow-up questions about the latest report.
+description: Homelab update check - compare what's running on len (k8s apps, charts, k3s, host Docker) with upstream releases, flag security fixes and major upgrades, write a report and give a short summary. Use when asked to "run the update check", "any updates?", "check for security patches", or by the daily scheduled run (claude-ops-update-check.timer, 08:00, reply goes to ntfy). Also use to answer follow-up questions about the latest report.
 ---
 
 # Update check

@@ -1,0 +1,35 @@
+#!/bin/bash
+# /usr/local/bin/ops-update-check — daily scheduled run of the update-check skill (claude-ops-update-check.timer).
+# Runs Claude Code headless as claude-ops in ~/ops: same settings.json allowlist as the phone session, and in
+# print mode anything not on the allowlist is refused (nobody is there to approve it). Never upgrades anything.
+# The reply (the skill's phone summary) goes to ntfy; the full report lands in ~/ops/reports/YYYY-MM-DD.md, so
+# follow-ups ("tell me more about X") work from the phone session.
+# NTFY_URL comes from /etc/claude-ops/ntfy.env (root:claude-ops 640, copied from /etc/homelab-alerts.env by install.sh).
+set -uo pipefail
+cd "$HOME/ops"
+. /etc/claude-ops/ntfy.env
+
+notify() {  # $1 title, $2 priority, $3 tags, stdin = body
+  curl -fsS -m 15 --retry 2 -H "Title: $1" -H "Priority: $2" -H "Tags: $3" --data-binary @- "$NTFY_URL" >/dev/null \
+    || logger -t ops-update-check "ntfy send failed"
+}
+
+out=$(timeout 40m claude -p "Scheduled daily run: run the update-check skill. Reply with only the phone summary." \
+        --permission-mode default 2>&1)
+rc=$?
+
+if [[ $rc -ne 0 || -z "$out" ]]; then
+  logger -t ops-update-check "failed (exit $rc): ${out:0:500}"
+  printf 'Exit %s. %s\n\nCheck: journalctl -u claude-ops-update-check. If the login expired: sudo -iu claude-ops claude -> /login' \
+    "$rc" "${out:0:300}" | notify "Update check FAILED (len)" high warning
+  exit 1
+fi
+
+logger -t ops-update-check "done: ${out:0:500}"
+# Daily, so only notify when there's something new (the skill reports each item once, via state.json).
+# Mondays always send, even "nothing new", as proof the check is still running.
+if grep -q '🔴' <<<"$out"; then prio=high; tags=rotating_light
+elif grep -q '🟡' <<<"$out"; then prio=default; tags=package
+elif [[ $(date +%u) == 1 ]]; then prio=low; tags=white_check_mark
+else exit 0; fi
+printf '%s\n' "$out" | notify "Update check (len)" "$prio" "$tags"
