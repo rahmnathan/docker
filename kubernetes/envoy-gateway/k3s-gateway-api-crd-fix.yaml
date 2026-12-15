@@ -1,0 +1,16 @@
+# Workaround for k3s v1.37.3 bug: its packaged gateway-api-crd HelmChart sets takeOwnership + forceConflicts, which
+# turns into `helm upgrade --server-side=false --force-conflicts=true`; Helm rejects that, so the job failed and was
+# retried every ~6 s (75k failed revisions, k3s datastore backup 27 MB -> ~200 MB). Bug: k3s-io/k3s#15101,
+# k3s-io/helm-controller#367, fixed in klipper-helm#151 (expected in k3s v1.37.4).
+# failurePolicy must stay "retry": "reinstall" could uninstall the release, which DELETES the Gateway API CRDs and
+# with them every Gateway/HTTPRoute.
+# Applied 2026-12-14; upgrades the CRDs v1.6.3 -> v1.7.0 (bundled chart 1.7.1). Remove after upgrading to k3s >= v1.37.4.
+# kubectl apply -f k3s-gateway-api-crd-fix.yaml
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: gateway-api-crd
+  namespace: kube-system
+spec:
+  forceConflicts: false
+  failurePolicy: retry
