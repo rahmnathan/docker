@@ -2,7 +2,7 @@
 # Nightly backup of the k3s datastore (kine/sqlite) + everything needed to restore this server identically:
 # the server token, cluster CA/TLS material, credentials, and /etc/rancher/k3s.
 # Output is age-encrypted (it contains every cluster secret and the CA private keys) and written to the NAS,
-# inside PersistentVolumes/ so the existing nightly S3 sync (versioned bucket) carries it offsite.
+# inside PersistentVolumes/ so the nightly restic backup to Backblaze B2 carries it offsite.
 # Restore: age -d -i ~/.config/sops/age/keys.txt FILE | tar -xz   (on the laptop that holds the age key)
 set -euo pipefail
 

@@ -119,9 +119,9 @@ Read-only key:      <restic-restore key>
 |---|---|---|
 | 1 | B2 account, bucket, keys; install; first backup | done 2026-12-13 (protection test passed; first upload started 21:20); finished 2026-12-14 04:26, 632 GiB in 7h) |
 | 2 | Restore tests: (a) on the NAS, restore a Nextcloud folder + `postgres-backups/` and `diff -r` against the originals; (b) from the **laptop** with only the read-only key + password: `snapshots`, restore a few files | (a) passed 2026-12-14: 18 GB restored in 12.5 min, all identical (only files newer than the snapshot differ); (b) passed 2026-12-14: laptop, values typed from the fire-safe paper (2nd password + read-only key) → snapshots listed, file restored with matching sha256, vault .kdbx downloaded and opened |
-| 3 | About 2 weeks of nightly runs with Kuma green (old sync keeps running at 02:00) | |
-| 4 | Retire the old sync: remove the `aws-backup.sh` line from the NAS root crontab (backup `/root/crontab.bak-*`), delete the Kuma monitor "Backup: NAS to S3" and its entry in `pihole/kuma-monitors.py` | |
-| 5 | About 90 days later (old bucket's versions age out), in the AWS console: **empty** `homelab-volume-backup-2` (removes all versions), delete it, delete IAM user `nas-backup-user`, remove `/root/.aws` and `/root/aws-backup.sh` on the NAS. Only then are the plaintext copies gone from AWS | |
+| 3 | About 2 weeks of nightly runs with Kuma green (old sync keeps running at 02:00) | skipped: the old sync turned out never to run from cron (`aws` is in `/usr/local/bin`, not in cron's PATH), so there was nothing to overlap with. Newest object in the old bucket: 2026-11-15 |
+| 4 | Retire the old sync: remove the `aws-backup.sh` line from the NAS root crontab (backup `/root/crontab.bak-*`), delete the Kuma monitor "Backup: NAS to S3" and its entry in `pihole/kuma-monitors.py` | cron line removed 2026-12-15 (`/root/crontab.bak-2026-12-15`); Kuma monitor deleted the same day |
+| 5 | When the frozen 2026-11-15 copy is no longer wanted (suggested: about March 2027), in the AWS console: **empty** `homelab-volume-backup-2` (removes all versions), delete it, delete IAM user `nas-backup-user`, remove `/root/.aws` and `/root/aws-backup.sh` on the NAS. Only then are the plaintext copies gone from AWS | |
 
 Cost: about 630 GB × $6.95/TB-month ≈ **$4.40/month**, no egress or request fees for this use. That's B2's list
-price as of 2026-12. During the overlap you also pay the old S3 bucket's ~$6/month.
+price as of 2026-12. Until step 5 you also pay the old S3 bucket's ~$6/month.

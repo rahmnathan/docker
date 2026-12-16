@@ -26,13 +26,16 @@ MONITORS = [
     # Push monitors: DOWN if no successful check-in within the interval (daily jobs + slack).
     dict(name="Backup: k3s datastore", type=MonitorType.PUSH, pushToken=TOKENS["k3s-backup"],
          interval=26 * H, maxretries=0),
-    dict(name="Backup: NAS to S3", type=MonitorType.PUSH, pushToken=TOKENS["nas-s3"],
-         interval=28 * H, maxretries=0),
     dict(name="Backup: Postgres (CNPG)", type=MonitorType.PUSH, pushToken=TOKENS["cnpg"],
          interval=26 * H, maxretries=0),
     # Encrypted restic backup of NAS PersistentVolumes to Backblaze B2 (docker/nas-backup/); pushes only if backup + checks pass.
     dict(name="Backup: NAS restic (B2)", type=MonitorType.PUSH, pushToken=TOKENS["nas-restic"],
          interval=26 * H, maxretries=0),
+]
+
+# Monitors for retired jobs: deleted if they still exist (exact name match).
+RETIRED = [
+    "Backup: NAS to S3",  # plaintext aws s3 sync, retired 2026-12-15 (replaced by restic -> B2)
 ]
 
 
@@ -57,6 +60,10 @@ def main():
                 if token:
                     api.edit_monitor(r["monitorID"], pushToken=token)
                 print("added  ", spec["name"])
+        for name in RETIRED:
+            if name in existing:
+                api.delete_monitor(existing.pop(name)["id"])
+                print("deleted", name)
         for m in existing.values():
             if m["type"] in (MonitorType.HTTP, "http") and str(m.get("url", "")).startswith("https://") and not m.get("expiryNotification"):
                 api.edit_monitor(m["id"], expiryNotification=True)

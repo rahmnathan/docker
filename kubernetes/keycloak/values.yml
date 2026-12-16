@@ -1,5 +1,5 @@
 # helm repo add codecentric https://codecentric.github.io/helm-charts
-# helm upgrade --install -n keycloak keycloak codecentric/keycloakx --values keycloak/values.yml
+# helm upgrade --install -n keycloak keycloak codecentric/keycloakx --version 7.4.0 --values keycloak/values.yml
 # Theme: kubectl apply -f keycloak/theme-configmap.yml
 # Gateway API: kubectl apply -f keycloak/httproute.yml -f keycloak/backend-policy.yml
 # Client role access gates: see keycloak/client-role-access.md
@@ -11,7 +11,7 @@
 
 image:
   repository: quay.io/keycloak/keycloak
-  tag: "26.8.2"
+  tag: "26.8.3"
 
 ingress:
   enabled: false

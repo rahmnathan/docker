@@ -16,11 +16,17 @@ persistence:
   enabled: true
   size: 8Gi
 
+# Bundled Redis (websocket manager): chart 18.5.0 ships 7.4.2; 7.4.x patches are security fixes. Drop when the chart catches up.
+websocket:
+  redis:
+    image:
+      tag: 7.4.12-alpine3.21
+
 ollama:
   # -- Automatically install Ollama Helm chart from https://otwld.github.io/ollama-helm/. Use [Helm Values](https://github.com/otwld/ollama-helm/#helm-values) to configure
   enabled: true
   image:
-    tag: "0.40.21"
+    tag: "0.40.22"
   ollama:
     gpu:
       enabled: true
