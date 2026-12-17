@@ -1,4 +1,4 @@
-# helm upgrade --install -n cert-manager cert-manager jetstack/cert-manager --values cert-manager/values.yml
+# helm upgrade --install -n cert-manager cert-manager jetstack/cert-manager --version v1.21.4 --values cert-manager/values.yml
 # After upgrade, apply Gateway API issuer: kubectl apply -f cert-manager/gateway-issuer.yml
 
 crds:

@@ -1,5 +1,5 @@
 # helm repo add open-webui https://helm.openwebui.com/
-# helm -n open-webui upgrade --install open-webui open-webui/open-webui --version 18.5.0 -f open-webui/values.yml
+# helm -n open-webui upgrade --install open-webui open-webui/open-webui --version 19.0.0 -f open-webui/values.yml
 # Gateway API: kubectl apply -f open-webui/httproute.yml   (no requestBuffer BackendTrafficPolicy: it breaks the /ws/socket.io websocket upgrade)
 # Gateway API (ollama): kubectl apply -f open-webui/ollama-httproute.yml -f open-webui/security-policy.yml
 #   PREREQ: Create OIDC secret first - see open-webui/oidc-secret.yml for instructions
@@ -9,6 +9,10 @@
 #   CVE-2026-87996 (High - DNS rebinding), CVE-2026-45401 (SSRF bypass),
 #   CVE-2026-87994 (auth flaw), CVE-2026-87014 (role sync bypass)
 
+# Chart 19.0.0 ships 0.14.0; 0.14.1 has further (undisclosed) security fixes. Drop when the chart catches up.
+image:
+  tag: 0.14.1
+
 ingress:
   enabled: false
 
@@ -16,7 +20,7 @@ persistence:
   enabled: true
   size: 8Gi
 
-# Bundled Redis (websocket manager): chart 18.5.0 ships 7.4.2; 7.4.x patches are security fixes. Drop when the chart catches up.
+# Bundled Redis (websocket manager): the chart ships 7.4.2; 7.4.x patches are security fixes. Drop when the chart catches up.
 websocket:
   redis:
     image:
