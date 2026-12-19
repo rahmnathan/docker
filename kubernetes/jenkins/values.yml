@@ -4,6 +4,8 @@
 # To update plugins after changing installPlugins, delete the marker file first:
 #   kubectl exec jenkins-0 -n jenkins -c jenkins -- rm /var/jenkins_home/initialization-completed
 # Then run helm upgrade.
+# NOTE: that wipes and re-downloads ALL plugins at their latest versions. To add just one, copy its
+# .hpi to /var/jenkins_home/plugins/<name>.jpi first, then run helm upgrade (done for matrix-auth 2026-12-19).
 
 controller:
   image:
@@ -22,9 +24,22 @@ controller:
     configScripts:
       auth-config: |
         jenkins:
+          # Anonymous can browse jobs and build logs, but not the credentials list
+          # (loggedInUsersCanDoAnything + allowAnonymousRead exposed /credentials/).
+          # Needs the matrix-auth plugin: without it Jenkins fails to start.
           authorizationStrategy:
-            loggedInUsersCanDoAnything:
-              allowAnonymousRead: true
+            globalMatrix:
+              entries:
+                - user:
+                    name: admin
+                    permissions:
+                      - Overall/Administer
+                - user:
+                    name: anonymous
+                    permissions:
+                      - Overall/Read
+                      - Job/Read
+                      - View/Read
   installPlugins:
     - kubernetes
     - workflow-aggregator
@@ -42,3 +57,4 @@ controller:
     - jsch
     - maven-plugin
     - embeddable-build-status
+    - matrix-auth
