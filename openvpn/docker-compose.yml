@@ -42,7 +42,7 @@ services:
   # Owns public 443/80: OpenVPN-over-TCP -> openvpn-tcp/openvpn-http, everything else -> Envoy
   # (PROXY protocol, real client IPs). See haproxy.cfg.
   haproxy:
-    image: haproxy:3.2.28-alpine
+    image: haproxy:3.2.29-alpine
     container_name: haproxy
     network_mode: host
     # root only to bind 80/443; haproxy.cfg drops to user haproxy after binding

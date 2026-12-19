@@ -50,7 +50,7 @@ the visitor's IP from `X-Forwarded-For` only when the peer is in Cloudflare's ra
 - **Apply changes:** edit here, copy to `len:~/docker/openvpn/`, then
   `docker compose up -d haproxy openvpn-tcp openvpn-http`
   (after editing `haproxy.cfg` alone: `docker restart haproxy`). Check the config first:
-  `docker run --rm -v $PWD/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro haproxy:3.2.28-alpine haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg`
+  `docker run --rm -v $PWD/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro haproxy:3.2.29-alpine haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg`
 - **Check web traffic:** Envoy access logs should show public client IPs in `downstream_remote_address`
   (`10.42.0.1` everywhere means the PROXY header is missing).
 - **Check the VPN path without a client:** send a fake handshake and look for

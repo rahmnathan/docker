@@ -28,7 +28,7 @@ from its `recent` list. Verified 2026-12-10.
 | Artifactory OSS | `jfrog/artifactory-oss` | appVersion of chart | `jfrog/artifactory-oss` | Chart version 107.x ↔ app 7.x. |
 | NFS provisioner | `nfs-subdir-external-provisioner` | `gh kubernetes-sigs/nfs-subdir-external-provisioner` | — | Project is slow-moving; note if it looks abandoned. |
 | imaginary (Nextcloud previews) | `h2non/imaginary` | `gh h2non/imaginary` | — | |
-| Mosquitto | `eclipse-mosquitto:2.0` | `hub library/eclipse-mosquitto '^2\.'` | — | Floating minor tag → ⚫ once; report 🔴 if a 2.0.x security release came out. |
+| Mosquitto | `eclipse-mosquitto:2.0.x` | `hub library/eclipse-mosquitto '^2\.'` | — | Pinned (2.0.23 since 2026-12-18); report new 2.0.x, 🔴 if it is a security release. |
 | Redis (Open WebUI) | `redis:7.4.x-alpine` | `hub library/redis '^7\.4'` | — | Set by the Open WebUI chart. |
 | HAProxy (host Docker) | `haproxy:3.2.x-alpine` | `hub library/haproxy '^3\.2\.[0-9]+-alpine$'` | — | 3.2 is an LTS branch: stay on it, report new 3.2.x. Public 443/80 goes through it → security matters. |
 | WireGuard (host Docker) | `linuxserver/wireguard` (untagged) | `gh linuxserver/docker-wireguard` | — | ⚫ floating tag; report **image age** from ops-versions. |
