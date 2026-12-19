@@ -20,6 +20,10 @@ rules:
     resources: ["clusters"]
     resourceNames: ["postgres"]
     verbs: ["get"]
+  - apiGroups: ["barmancloud.cnpg.io"]
+    resources: ["objectstores"]
+    resourceNames: ["minio"]
+    verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -73,7 +77,8 @@ spec:
                 - |
                   set -eu
                   c=$(kubectl -n postgres-18 get cluster postgres -o json)
-                  last=$(echo "$c" | jq -r '.status.lastSuccessfulBackup // empty')
+                  # The Barman Cloud plugin reports backups on the ObjectStore; Cluster .status.lastSuccessfulBackup no longer updates
+                  last=$(kubectl -n postgres-18 get objectstore minio -o json | jq -r '.status.serverRecoveryWindow.postgres.lastSuccessfulBackupTime // empty')
                   arch=$(echo "$c" | jq -r '[.status.conditions[]? | select(.type=="ContinuousArchiving")][0].status // "Unknown"')
                   if [ -z "$last" ]; then age=999999; else age=$(( $(date +%s) - $(echo "\"$last\"" | jq 'sub("\\.[0-9]+";"") | fromdateiso8601') )); fi
                   hours=$(( age / 3600 ))

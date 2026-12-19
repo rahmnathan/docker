@@ -1,7 +1,11 @@
+# kubectl create -n postgres-18 -f postgres-cloudnative/instant-backup.yaml
 apiVersion: postgresql.cnpg.io/v1
 kind: Backup
 metadata:
-  name: postgres-now
+  generateName: postgres-now-
 spec:
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
   cluster:
     name: postgres

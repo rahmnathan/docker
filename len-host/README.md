@@ -67,9 +67,10 @@ enable the `.timer`/`.service` units, `sysctl --system`. Re-run `../len-power/le
 | `nut/*` | `/etc/nut/` (root:nut 640), `ups-shutdown.sh` → `/usr/local/sbin/` | `upsmon.conf` password redacted; `upsd.users` not copied (passwords). Comment lines stripped. No `NOTIFYCMD`: UPS events (on battery, replace battery) only go to the console, so there are no alerts |
 | `cpu-idle/disable-deep-cstate.service` | `/etc/systemd/system/` | Writes 1 to `cpuidle/state2/disable` on all CPUs at boot. Revert command in the unit |
 | `misc/wol-enable.service` | `/etc/systemd/system/` | Wake-on-LAN on `enp3s0` (magic packet can power len on from off) |
+| `nvidia-driver/upgrade.sh` | `~/nvidia-upgrade.sh` | Host GPU driver swap (570 → 580, with rollback). Comes from the CUDA apt repo, which unattended-upgrades does not cover: driver security updates are manual |
 | `misc/crontab-nathan` | `crontab -l` as nathan | Weekly Docker image/volume prune |
 
-Not copied (stock or generated): k3s itself (`get.k3s.io`, version in CLAUDE_CONTEXT), NVIDIA driver 570, `/etc/fstab`.
+Not copied (stock or generated): k3s itself (`get.k3s.io`, version in CLAUDE_CONTEXT), `/etc/fstab`.
 
 ## Never tested for real (do these if you want certainty)
 - **UPS outage path:** unplug the UPS from the wall and wait for len to shut down at 10 min left, then plug back in

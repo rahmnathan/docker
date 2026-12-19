@@ -1,4 +1,4 @@
-# helm upgrade --install cnpg -n postgres-18 cloudnative-pg/cloudnative-pg --values postgres-cloudnative/values-operator.yaml
+# helm upgrade --install cnpg -n postgres-18 cloudnative-pg/cloudnative-pg --version 0.29.2 --values postgres-cloudnative/values-operator.yaml
 
 
 config:

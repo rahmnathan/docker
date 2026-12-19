@@ -24,39 +24,21 @@ spec:
       cpu: "4"
       memory: "4G"
 
-  backup:
-    retentionPolicy: "7d"
-    barmanObjectStore:
-      destinationPath: s3://postgres-backups
-      endpointURL: http://10.0.0.195:9000
-      s3Credentials:
-        accessKeyId:
-          name: postgres-backup-creds
-          key: MINIO_USER
-        secretAccessKey:
-          name: postgres-backup-creds
-          key: MINIO_PASSWORD
-      wal:
-        compression: gzip
-      data:
-        compression: gzip
+  # Backups + WAL archiving via the Barman Cloud plugin; target, login and retention are in barman-objectstore.yaml
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: minio
 
+  # Restore source (serverName = folder in the bucket = original cluster name)
   externalClusters:
     - name: postgres-backup
-      barmanObjectStore:
-        destinationPath: s3://postgres-backups
-        endpointURL: http://10.0.0.195:9000
-        s3Credentials:
-          accessKeyId:
-            name: postgres-backup-creds
-            key: MINIO_USER
-          secretAccessKey:
-            name: postgres-backup-creds
-            key: MINIO_PASSWORD
-        wal:
-          compression: gzip
-        data:
-          compression: gzip
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: minio
+          serverName: postgres
 
   bootstrap:
     # Restore from backup

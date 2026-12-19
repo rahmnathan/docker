@@ -6,6 +6,7 @@ from its `recent` list. Verified 2026-12-10.
 
 | Component | Running (from ops-versions) | App upstream | Chart (Artifact Hub) | Notes |
 |---|---|---|---|---|
+| NVIDIA host driver (len) | node label `nvidia.com/cuda.driver-version.full` | WebFetch `https://www.nvidia.com/en-us/security/` (fixed versions per branch) | — | Not covered by unattended-upgrades. 🔴 when a bulletin lists a fixed version above the running one, or the running branch is no longer listed. Upgrade: `len-host/nvidia-driver/upgrade.sh`, needs a reboot. |
 | k3s | `## k3s` line | `ops-upstream k3s` | — | Upgrade needs sudo on len (installer with INSTALL_K3S_VERSION). Bundled kube-system images follow k3s — skip them. |
 | Envoy Gateway | `envoyproxy/gateway` image; chart `gateway-helm-…` | `gh envoyproxy/gateway` | `envoy-gateway/gateway-helm` | The `envoyproxy/envoy` proxy image is chosen by Envoy Gateway — don't report it separately. |
 | cert-manager | `jetstack/cert-manager-controller` | `gh cert-manager/cert-manager` | `cert-manager/cert-manager` | |
@@ -21,7 +22,8 @@ from its `recent` list. Verified 2026-12-10.
 | Open WebUI | `open-webui/open-webui` | `gh open-webui/open-webui` | `open-webui/open-webui` | Chart has `-dev` builds — ignore. See holds. |
 | Ollama | `ollama/ollama` | `gh ollama/ollama` | (subchart) | Frequent releases; 🟡 only for notable model/runtime support. |
 | Pipelines (Open WebUI) | `open-webui/pipelines:main` | — | — | Floating `main` tag → ⚫ (report once). |
-| CloudNativePG operator | `cloudnative-pg/cloudnative-pg` | `gh cloudnative-pg/cloudnative-pg` | `cloudnative-pg/cloudnative-pg` | |
+| CloudNativePG operator | `cloudnative-pg/cloudnative-pg` | `gh cloudnative-pg/cloudnative-pg` | `cloudnative-pg/cloudnative-pg` | 1.31 restarts Postgres; waiting for 1.31.1 (2026-12-18). |
+| Barman Cloud plugin (Postgres backups) | `cloudnative-pg/plugin-barman-cloud` | `gh cloudnative-pg/plugin-barman-cloud` | `cloudnative-pg/plugin-barman-cloud` | Updating it changes the sidecar → Postgres restarts. |
 | PostgreSQL | `cloudnative-pg/postgresql:18.x` | WebFetch `https://www.postgresql.org/support/versioning/` | — | Minor releases are mostly security/bug fixes → usually 🔴 or ⚪ by notes. |
 | Audiobookshelf | `advplyr/audiobookshelf` | `gh advplyr/audiobookshelf` | (local chart) | |
 | Mealie | `mealie-recipes/mealie` | `gh mealie-recipes/mealie` | (local chart) | |

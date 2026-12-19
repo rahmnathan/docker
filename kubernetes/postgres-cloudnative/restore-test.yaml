@@ -1,0 +1,28 @@
+# Restore test: builds a throwaway second cluster from the latest backup + WAL. Reads from the bucket only
+# (no `plugins:` section, so it never archives into it). Compare row counts, then delete it:
+#   kubectl apply -n postgres-18 -f postgres-cloudnative/restore-test.yaml
+#   kubectl -n postgres-18 delete clusters.postgresql.cnpg.io postgres-restore-test     (also removes its PVC)
+#   then on the NAS remove the copy the provisioner keeps: /export/PersistentVolumes1/archived-postgres-18-postgres-restore-test-*
+# Last passed 2026-12-18: ready in <6 min, all 503 tables had identical row counts.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgres-restore-test
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie   # same as postgres-cluster.yaml
+  storage:
+    size: 10Gi
+  resources:
+    requests: { cpu: 200m, memory: 1Gi }
+    limits: { memory: 2Gi }
+  bootstrap:
+    recovery:
+      source: postgres-backup
+  externalClusters:
+    - name: postgres-backup
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: minio
+          serverName: postgres

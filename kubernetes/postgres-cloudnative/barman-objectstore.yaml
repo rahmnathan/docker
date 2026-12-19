@@ -1,0 +1,34 @@
+# Where Postgres backups + WAL go (MinIO on the NAS; restic then carries it to B2). Used by the Barman Cloud plugin,
+# which replaced CNPG's built-in barmanObjectStore backups 2026-12-18 (removed in CNPG 1.32).
+#
+# 1. Plugin (same namespace as the operator; needs cert-manager):
+#    helm upgrade --install plugin-barman-cloud -n postgres-18 cloudnative-pg/plugin-barman-cloud --version 0.9.0
+# 2. kubectl apply -n postgres-18 -f postgres-cloudnative/barman-objectstore.yaml
+# 3. postgres-cluster.yaml + postgres-backups.yaml reference it by name
+#
+# Backup state: kubectl -n postgres-18 get objectstore minio -o jsonpath='{.status.serverRecoveryWindow}'
+
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: minio
+spec:
+  retentionPolicy: "7d"
+  configuration:
+    destinationPath: s3://postgres-backups
+    endpointURL: http://10.0.0.195:9000
+    s3Credentials:
+      accessKeyId:
+        name: postgres-backup-creds
+        key: MINIO_USER
+      secretAccessKey:
+        name: postgres-backup-creds
+        key: MINIO_PASSWORD
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+  instanceSidecarConfiguration:
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { memory: 1Gi }

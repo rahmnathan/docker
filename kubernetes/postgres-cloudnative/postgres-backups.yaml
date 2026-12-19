@@ -16,5 +16,8 @@ metadata:
 spec:
   schedule: "0 0 2 * * *"
   backupOwnerReference: self
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
   cluster:
     name: postgres
