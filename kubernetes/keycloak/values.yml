@@ -2,6 +2,7 @@
 # helm upgrade --install -n keycloak keycloak codecentric/keycloakx --version 7.4.0 --values keycloak/values.yml
 # Theme: kubectl apply -f keycloak/theme-configmap.yml
 # Gateway API: kubectl apply -f keycloak/httproute.yml -f keycloak/backend-policy.yml
+# Needs the secret keycloak-realm-config first; realm config (clients, roles, flows): see keycloak/realm/README.md
 # Client role access gates: see keycloak/client-role-access.md
 #
 # SECURITY UPDATE (2026-09-15):
@@ -11,7 +12,7 @@
 
 image:
   repository: quay.io/keycloak/keycloak
-  tag: "26.8.3"
+  tag: "26.8.4"
 
 ingress:
   enabled: false
@@ -29,6 +30,10 @@ command:
 
 dbchecker:
   enabled: true
+
+# Sets KC_PROXY_HEADERS (Envoy sends X-Forwarded-*). Don't also set it in extraEnv: a duplicate env var breaks helm upgrades
+proxy:
+  mode: xforwarded
 
 database:
   vendor: postgres
@@ -61,12 +66,24 @@ extraVolumeMounts: |
     subPath: localmovies.css
 
 extraEnv: |
+  # Only used when the database is empty (new install)
   - name: KC_BOOTSTRAP_ADMIN_USERNAME
     value: admin
   - name: KC_BOOTSTRAP_ADMIN_PASSWORD
-    value: admin
-  - name: KC_PROXY_HEADERS
-    value: "xforwarded"
+    valueFrom:
+      secretKeyRef:
+        name: keycloak-realm-config
+        key: BOOTSTRAP_ADMIN_PASSWORD
+  - name: KC_BOOTSTRAP_ADMIN_CLIENT_ID
+    valueFrom:
+      secretKeyRef:
+        name: keycloak-realm-config
+        key: KEYCLOAK_CLIENTID
+  - name: KC_BOOTSTRAP_ADMIN_CLIENT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: keycloak-realm-config
+        key: KEYCLOAK_CLIENTSECRET
   - name: JAVA_OPTS_APPEND
     value: >-
       -Djgroups.dns.query={{ include "keycloak.fullname" . }}-headless

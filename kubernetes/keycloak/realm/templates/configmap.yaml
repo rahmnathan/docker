@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm
+data:
+  realm.yaml: |
+{{ .Files.Get "realm.yaml" | indent 4 }}

@@ -1,0 +1,10 @@
+# helm upgrade --install -n keycloak keycloak-realm ./keycloak/realm
+# Needs the secret keycloak-realm-config first, see README.md
+
+image:
+  repository: adorsys/keycloak-config-cli
+  # <config-cli version>-<Keycloak version it was built for>; move it along with Keycloak upgrades
+  tag: 6.6.0-26.8.1
+
+keycloakUrl: http://keycloak-keycloakx-http.keycloak.svc.cluster.local
+secretName: keycloak-realm-config

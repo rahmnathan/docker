@@ -1,0 +1,53 @@
+# Runs on every install/upgrade; helm waits for it and fails if the import fails.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: keycloak-realm
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 1
+  template:
+    metadata:
+      labels:
+        app: keycloak-realm
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: config-cli
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          env:
+            - name: KEYCLOAK_URL
+              value: {{ .Values.keycloakUrl }}
+            - name: KEYCLOAK_AVAILABILITYCHECK_ENABLED
+              value: "true"
+            - name: KEYCLOAK_AVAILABILITYCHECK_TIMEOUT
+              value: 180s
+            - name: KEYCLOAK_GRANTTYPE
+              value: client_credentials
+            - name: IMPORT_FILES_LOCATIONS
+              value: /config/realm.yaml
+            - name: IMPORT_VARSUBSTITUTION_ENABLED
+              value: "true"
+            # Re-apply even if the file is unchanged, so edits made in the admin console are reverted
+            - name: IMPORT_CACHE_ENABLED
+              value: "false"
+          envFrom:
+            # KEYCLOAK_CLIENTID, KEYCLOAK_CLIENTSECRET and the app client secrets
+            - secretRef:
+                name: {{ .Values.secretName }}
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+      volumes:
+        - name: config
+          configMap:
+            name: keycloak-realm

@@ -28,21 +28,6 @@ database:
   user: mealie
   # Password will be read from secret 'mealie-db-credentials'
 
-# OIDC / Keycloak configuration
-oidc:
-  enabled: true
-  providerName: "Keycloak"
-  configurationUrl: "https://login.nathanrahm.com/realms/NathanRahm/.well-known/openid-configuration"
-  clientId: "mealie"
-  # clientSecret will be read from secret 'mealie-oidc-credentials'
-  autoRedirect: true
-  signupEnabled: true
-  userClaim: "preferred_username"
-  nameClaim: "name"
-  groupsClaim: "groups"
-  adminGroup: "mealie-admin"
-  userGroup: ""
-
 # Application settings
 app:
   baseUrl: "https://recipes.nathanrahm.com"

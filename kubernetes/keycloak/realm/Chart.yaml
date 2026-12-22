@@ -1,0 +1,5 @@
+apiVersion: v2
+name: keycloak-realm
+description: Applies the NathanRahm realm configuration to Keycloak
+version: 1.0.0
+appVersion: "6.6.0"
