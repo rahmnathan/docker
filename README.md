@@ -22,7 +22,7 @@ docker-compose
 
 <h4>Containers</h4>
 
- - oznu/cloudflare-ddns
+ - favonia/cloudflare-ddns
     - Updates cloudflare DNS IPs on a schedule.
     
 <h1>Deluge</h1>
@@ -61,7 +61,7 @@ docker-compose
 
 <h4>Containers</h4>
 
- -  kylemanna/openvpn
+ -  openvpn-server (built from openvpn/image)
     - Runs an OpenVPN server allowing me to remotely access my home network.
     
 <h1>Tor</h1>

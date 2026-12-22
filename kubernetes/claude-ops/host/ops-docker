@@ -8,7 +8,7 @@
 set -euo pipefail
 
 ALLOWED=(haproxy openvpn openvpn-tcp openvpn-http wireguard
-         protonmail_protonmail-bridge_1 ddns_cloudflare-nathanrahm-ddns_1)
+         protonmail_protonmail-bridge_1 cloudflare-ddns)
 
 allowed() { local c; for c in "${ALLOWED[@]}"; do [[ "$1" == "$c" ]] && return 0; done; return 1; }
 usage() { echo "usage: ops-docker ps | images | logs NAME [LINES] | inspect-state NAME" >&2; echo "containers: ${ALLOWED[*]}" >&2; exit 2; }

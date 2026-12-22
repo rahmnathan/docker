@@ -17,7 +17,7 @@ Related host-level pieces with their own folders: `../len-power/` (power-cycle w
 | Power returns before the UPS battery dies (power race) | NUT killpower + `POWEROFF_WAIT=15m` | UPS cuts outlets even if mains is back; otherwise len reboots itself after 15 min | **Untested.** UPS lacks `shutdown.return`; behaviour if mains is already back is unknown |
 | UPS cut outlets and the Kasa plug came back OFF | `../len-power/` watcher | Plug reachable but off after a "down-ups" report → switch on | Simulated only |
 | GPU pods stuck after any unclean boot | `gpu-pod-cleanup/` | Timer deletes `UnexpectedAdmissionError` pods (3 min after boot, then every 15 min) | Working (ran after 12-11 freeze) |
-| k3s datastore lost/corrupt | `k3s-backup/` | Nightly 01:30 age-encrypted backup to NAS → S3 | Restore-tested 2026-12-06 |
+| k3s datastore lost/corrupt | `k3s-backup/` | Nightly 01:30 age-encrypted backup to NAS → Backblaze B2; also the VPN keys and passwords outside Kubernetes | Full restore in a VM 2026-12-21 ([REBUILD.md](REBUILD.md)) |
 | Something's down and you're away | Uptime Kuma on the pihole (8 HTTP monitors) + ntfy "Homelab" topic | Alerts; the len-power watcher alerts on the same topic | Working |
 
 Trial fixes in place (from 2026-12-12): BIOS RAM/PBO at stock (below) and **deepest CPU idle state disabled** (`cpu-idle/disable-deep-cstate.service`; measured cost ≈ 0 W on the UPS: 18.5% vs 18.6% load). Freezes happened at light load (CPU 6-13%), which fits the known Ryzen deep-idle freeze. Judge around mid-January 2027; next suspect is the old PSU.
@@ -52,9 +52,7 @@ or Global C-state Control / Linux C6 disable, then a BIOS update past 6203. Chan
 Pause the watcher first (see `../len-power/README.md`) only if len will be powered on but off the network
 for more than 15 min, or you'll cut its power by hand.
 
-**Rebuilding len:** install files to the paths in the table below, `systemctl daemon-reload`,
-enable the `.timer`/`.service` units, `sysctl --system`. Re-run `../len-power/len/install.sh` and
-`../kubernetes/claude-ops/host/install.sh`. kdump: `apt install linux-crashdump` (sets the `crashkernel=` boot argument).
+**Rebuilding len** (dead disk, new machine): [REBUILD.md](REBUILD.md).
 
 ## Files
 | Here | On len | Notes |

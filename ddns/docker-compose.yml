@@ -1,13 +1,17 @@
-version: '2'
-
-# DDNS for origin subdomain. Other subdomains CNAME to this.
+# Keeps the origin subdomain pointed at the home IP. Other subdomains CNAME to it.
+# Token: ddns.env next to this file on len (not in git), one line: CLOUDFLARE_API_TOKEN=<token with Zone - DNS - Edit>
 
 services:
-  cloudflare-nathanrahm-ddns:
-    image: oznu/cloudflare-ddns:latest
+  cloudflare-ddns:
+    image: favonia/cloudflare-ddns:1.18.0
+    container_name: cloudflare-ddns
     restart: always
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    env_file: ddns.env
     environment:
-      - API_KEY=<api-key>
-      - ZONE=nathanrahm.com
-      - SUBDOMAIN=k8x9m2q7
+      - DOMAINS=k8x9m2q7.nathanrahm.com
       - PROXIED=false
+      - IP6_PROVIDER=none

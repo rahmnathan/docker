@@ -35,7 +35,7 @@ from its `recent` list. Verified 2026-12-10.
 | HAProxy (host Docker) | `haproxy:3.2.x-alpine` | `hub library/haproxy '^3\.2\.[0-9]+-alpine$'` | — | 3.2 is an LTS branch: stay on it, report new 3.2.x. Public 443/80 goes through it → security matters. |
 | WireGuard (host Docker) | `linuxserver/wireguard` (untagged) | `gh linuxserver/docker-wireguard` | — | ⚫ floating tag; report **image age** from ops-versions. |
 | Proton Mail Bridge (host Docker) | `shenxn/protonmail-bridge` (untagged) | `gh ProtonMail/proton-bridge` + `hub shenxn/protonmail-bridge` | — | Community image wrapping Proton's bridge; compare its newest tag date to the running image date. |
-| OpenVPN ×3 (host Docker) | `kylemanna/openvpn` | — | — | ⚫ Unmaintained (image from 2020). Report once with the risk (it's public on TCP 443 via HAProxy). |
-| Cloudflare DDNS (host Docker) | `oznu/cloudflare-ddns:latest` | — | — | ⚫ Archived upstream (image from 2021). Report once. |
+| OpenVPN ×3 (host Docker) | `openvpn-server:2.7.x` (own image, tag = OpenVPN version) | `gh OpenVPN/openvpn` | — | Alpine-based, built from `docker/openvpn/image`. Public on UDP 1194 and TCP 443/80 → security matters. Update = bump both versions there; Alpine may lag upstream by a few days. |
+| Cloudflare DDNS (host Docker) | `favonia/cloudflare-ddns:1.x.y` | `gh favonia/cloudflare-ddns` | — | Pinned in `docker/ddns/docker-compose.yml`. |
 | Own apps: LocalMovies, portfolio, swarmui, game-time | — | — | — | Skip (built by Jenkins). |
 | Chart-managed helpers (k8s-sidecar, busybox, curl, yq, config-reloader, kube-state-metrics, node-exporter, NFD, NVIDIA toolkit/device-plugin/dcgm) | — | — | — | Skip; they follow their parent chart. |

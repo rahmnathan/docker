@@ -63,6 +63,33 @@ the visitor's IP from `X-Forwarded-For` only when the peer is in Cloudflare's ra
   (https://www.cloudflare.com/ips-v4, /ips-v6), visitors via the new edges show up as Cloudflare IPs
   until both files are updated.
 
+## The OpenVPN image
+
+`image/` builds `openvpn-server` (Alpine + OpenVPN + easy-rsa). It replaced kylemanna/openvpn (2020) on
+2026-12-21; keys, certificates and client profiles stayed the same. `comp-lzo no` was removed from the
+configs because newer Linux clients refuse a server that sends it; no profile uses compression.
+
+- **Update:** bump the Alpine and OpenVPN versions in `image/Dockerfile` and the tag in `docker-compose.yml`, copy to
+  len, then `docker compose build openvpn && docker compose up -d --no-deps openvpn`. Test, then do
+  `openvpn-http` and `openvpn-tcp`. `--no-deps` keeps haproxy (all websites) out of it.
+- **Certificates:** the CAs and revocation lists last until September 2035. **All server and client certificates
+  expire on 2027-12-25**; renew them before that.
+- `openvpn-data` (UDP), `-tcp` and `-http` each have their own CA, so a profile only works on its own server.
+  No client was ever created for `-http` (port 80).
+
+### Add or revoke a client
+
+Run on len in `~/docker/openvpn` (use `openvpn-data-tcp` for the port 443 server). Asks for the CA passphrase.
+
+```
+docker run --rm -it -v $PWD/openvpn-data/conf:/etc/openvpn openvpn-server:2.7.10 client add NAME
+docker run --rm -it -v $PWD/openvpn-data/conf:/etc/openvpn openvpn-server:2.7.10 client revoke NAME
+docker restart openvpn   # after a revoke
+```
+
+`add` writes `NAME.ovpn` (contains the private key) to the data folder, owned by root. For the port 443 server
+the profile gets port 443.
+
 ## Trade-offs to know
 
 - If the `haproxy` container is down, **all public websites are down**, not just the VPN.

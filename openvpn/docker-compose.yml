@@ -1,44 +1,47 @@
 version: '3'
 
+# Same for all three VPN servers. The image is built here (image/), nobody publishes a maintained one.
+x-openvpn: &openvpn
+  build: ./image
+  image: openvpn-server:2.7.10
+  restart: always
+  read_only: true
+  tmpfs: [/run, /tmp]
+  cap_drop: [ALL]
+  cap_add: [NET_ADMIN, MKNOD, SETUID, SETGID, NET_BIND_SERVICE, DAC_OVERRIDE]
+  security_opt: ["no-new-privileges:true"]
+  sysctls:
+    net.ipv6.conf.all.forwarding: "1"
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 services:
   openvpn:
-    cap_add:
-     - NET_ADMIN
-    image: kylemanna/openvpn
+    <<: *openvpn
     container_name: openvpn
     ports:
      - "1194:1194/udp"
-    restart: always
     volumes:
-      - ./openvpn-data/conf:/etc/openvpn
-    sysctls:
-      net.ipv6.conf.all.forwarding: "1"
+      - ./openvpn-data/conf:/etc/openvpn:ro
   openvpn-tcp:
-    cap_add:
-      - NET_ADMIN
-    image: kylemanna/openvpn
+    <<: *openvpn
     container_name: openvpn-tcp
     # Only reachable via haproxy (public 443 -> haproxy -> here when the first byte is 0x00)
     ports:
       - "127.0.0.1:1443:443/tcp"
-    restart: always
     volumes:
-      - ./openvpn-data-tcp/conf:/etc/openvpn
-    sysctls:
-      net.ipv6.conf.all.forwarding: "1"
+      - ./openvpn-data-tcp/conf:/etc/openvpn:ro
   openvpn-http:
-    cap_add:
-      - NET_ADMIN
-    image: kylemanna/openvpn
+    <<: *openvpn
     container_name: openvpn-http
     # Only reachable via haproxy (public 80 -> haproxy -> here when the first byte is 0x00)
     ports:
       - "127.0.0.1:1080:80/tcp"
-    restart: always
     volumes:
-      - ./openvpn-data-http/conf:/etc/openvpn
-    sysctls:
-      net.ipv6.conf.all.forwarding: "1"
+      - ./openvpn-data-http/conf:/etc/openvpn:ro
   # Owns public 443/80: OpenVPN-over-TCP -> openvpn-tcp/openvpn-http, everything else -> Envoy
   # (PROXY protocol, real client IPs). See haproxy.cfg.
   haproxy:

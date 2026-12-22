@@ -1,4 +1,4 @@
-# helm upgrade --install -n artifactory artifactory jfrog/artifactory-oss --values artifactory/values.yml
+# helm upgrade --install -n artifactory artifactory jfrog/artifactory-oss --version 107.161.26 --values artifactory/values.yml
 # Gateway API: kubectl apply -f artifactory/httproute.yml   (no BackendTrafficPolicy: the old requestBuffer one was removed 2026-12-12)
 # (path settings Artifactory needs are in the gateway-wide envoy-gateway/client-traffic-policy.yml)
 #

@@ -1,9 +1,10 @@
 #!/bin/bash
 # Nightly backup of the k3s datastore (kine/sqlite) + everything needed to restore this server identically:
 # the server token, cluster CA/TLS material, credentials, and /etc/rancher/k3s.
+# Also keeps the host files that exist nowhere else (HOST_FILES: VPN keys, tokens, passwords).
 # Output is age-encrypted (it contains every cluster secret and the CA private keys) and written to the NAS,
 # inside PersistentVolumes/ so the nightly restic backup to Backblaze B2 carries it offsite.
-# Restore: age -d -i ~/.config/sops/age/keys.txt FILE | tar -xz   (on the laptop that holds the age key)
+# Restore: ../REBUILD.md
 set -euo pipefail
 
 NFS_SOURCE="10.0.0.195:/export/PersistentVolumes1"
@@ -13,6 +14,18 @@ DEST_SUBDIR="k3s-backups"
 KEEP_DAYS=14
 AGE_RECIPIENT="age14t08u52r0pe7vs0rhrzpvv3ngqw0997z6nsf45xym7cx5y4ewavscht3pl"   # laptop ~/.config/sops/age/keys.txt
 SERVER="/var/lib/rancher/k3s/server"
+# Secrets and keys of everything that runs outside Kubernetes. Configuration without secrets is in git.
+# Left out: the mail bridge's volume (2 GB of cached mail; signing in to Proton again replaces it).
+HOST_FILES=(
+  /home/nathan/docker/openvpn
+  /home/nathan/docker/wireguard
+  /home/nathan/docker/ddns
+  /etc/nut
+  /etc/homelab-alerts.env
+  /etc/claude-ops
+  /etc/ssh
+  /etc/fstab
+)
 STAMP="$(date +%F-%H%M)"
 NAME="k3s-${STAMP}.tar.gz.age"
 
@@ -39,7 +52,12 @@ for item in token tls cred manifests; do
 done
 [ -d /etc/rancher/k3s ] && cp -a /etc/rancher/k3s "$WORK/etc-rancher-k3s"
 
-tar -C "$WORK" -czf - k3s $( [ -d "$WORK/etc-rancher-k3s" ] && echo etc-rancher-k3s ) \
+# A missing or changing file must not cost us the cluster backup, so this only warns.
+# --ignore-failed-read: a path that is gone; exit 1: a file changed while it was read.
+tar --ignore-failed-read -C / -cf "$WORK/host-files.tar" "${HOST_FILES[@]#/}" \
+  || echo "warning: host files are incomplete (tar exit $?)" >&2
+
+tar -C "$WORK" -czf - k3s host-files.tar $( [ -d "$WORK/etc-rancher-k3s" ] && echo etc-rancher-k3s ) \
   | age -r "$AGE_RECIPIENT" > "$WORK/$NAME"
 
 mkdir -p "$MNT"

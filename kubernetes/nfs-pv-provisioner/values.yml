@@ -1,4 +1,4 @@
-# helm -n nfs-pv-provisioner install nfs-subdir-external-provisioner nfs-subdir-external-provisioner/nfs-subdir-external-provisioner -f nfs-pv-provisioner/values.yml
+# helm -n nfs-pv-provisioner install nfs-subdir-external-provisioner nfs-subdir-external-provisioner/nfs-subdir-external-provisioner --version 4.0.18 -f nfs-pv-provisioner/values.yml
 
 nfs:
   server: 10.0.0.195

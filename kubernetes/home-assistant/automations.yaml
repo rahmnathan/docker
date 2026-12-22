@@ -109,9 +109,9 @@
   alias: UPS on battery alert
   description: Notify when power goes out
   triggers:
-  - trigger: state
-    entity_id: sensor.serverups_status
-    to: On Battery
+  # The status lists every active flag ("On Battery, Battery Discharging"), so match one flag, not the whole text.
+  - trigger: template
+    value_template: "{{ 'OB' in states('sensor.serverups_status_data').split() }}"
   conditions: []
   actions:
   - action: retry.action
@@ -129,11 +129,12 @@
   alias: UPS power restored
   description: Notify when power is restored
   triggers:
-  - trigger: state
-    entity_id: sensor.serverups_status
-    from: On Battery
-    to: Online
-  conditions: []
+  - trigger: template
+    value_template: "{{ 'OL' in states('sensor.serverups_status_data').split() }}"
+  # Without this, every Home Assistant or NUT restart would report restored power.
+  conditions:
+  - condition: template
+    value_template: "{{ trigger.from_state is not none and 'OB' in trigger.from_state.state.split() }}"
   actions:
   - action: notify.mobile_app_phone
     data:
@@ -151,9 +152,8 @@
     entity_id: sensor.serverups_battery_charge
     below: 20
   conditions:
-  - condition: state
-    entity_id: sensor.serverups_status
-    state: On Battery
+  - condition: template
+    value_template: "{{ 'OB' in states('sensor.serverups_status_data').split() }}"
   actions:
   - action: retry.action
     data:
@@ -294,6 +294,16 @@
     to: 'on'
   conditions: []
   actions:
+  # Alert first: retry.action waits between attempts (minutes in total), and a failed shutoff ends the automation.
+  - action: notify.mobile_app_phone
+    continue_on_error: true
+    data:
+      title: "🚨 Aquarium Water Leak!"
+      message: "Water detected - turning off the filter now"
+      data:
+        tag: aquarium-leak
+        ttl: 0
+        priority: high
   - action: retry.action
     data:
       action: switch.turn_off
@@ -306,15 +316,17 @@
             message: "Water leak detected but FAILED to turn off filter after 10 attempts! Manual intervention required!"
             data:
               tag: aquarium-leak-critical
+              ttl: 0
               priority: high
     target:
       entity_id: switch.aquarium_filter
   - action: notify.mobile_app_phone
     data:
       title: "🚨 Aquarium Water Leak!"
-      message: "Water detected - filter has been shut off automatically"
+      message: "Water detected - filter is off (confirmed)"
       data:
         tag: aquarium-leak
+        ttl: 0
         priority: high
   mode: single
 - id: '1783930000002'

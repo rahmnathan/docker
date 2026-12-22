@@ -53,7 +53,7 @@ first and answer from it; fetch full notes with `ops-upstream gh-notes OWNER/REP
 ## ⚪ Routine (no action needed soon)
 - cert-manager 1.21.3 → 1.21.4, …
 ## ⚫ Maintenance concerns
-- kylemanna/openvpn: unmaintained, image from 2020, public on 443 via HAProxy.
+- some/image: unmaintained, last built 2020, public on 443.
 ## On hold (per holds.md)
 - GPU operator: v26.7.3 exists, held on v26.3.x (no new 26.3 patch).
 ## Not checked
