@@ -1,0 +1,12 @@
+# kubectl apply -f localmovies/namespace.yml
+#
+# LocalMovies is public and may create jobs here. "baseline" refuses pods that could take over the node
+# (privileged, hostPath, host network, ...) and still allows the NFS media volumes.
+# To undo: kubectl label ns localmovies pod-security.kubernetes.io/enforce-
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: localmovies
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: baseline

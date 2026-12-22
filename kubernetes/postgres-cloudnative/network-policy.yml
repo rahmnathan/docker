@@ -1,0 +1,54 @@
+# kubectl apply -f postgres-cloudnative/network-policy.yml
+# Rollback (takes effect within seconds): kubectl delete -f postgres-cloudnative/network-policy.yml
+#
+# Who may connect to Postgres. A new app with a database here must be added, or its connections time out.
+# Covers the whole namespace: also the CloudNativePG operator and the Barman backup plugin (only used from inside it;
+# webhook calls come from the node). Outgoing traffic (backups to MinIO, Kuma push) is not restricted.
+# Kubelet probes and kubectl port-forward come from the node, which k3s always allows.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-ingress
+  namespace: postgres-18
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    # Operator, backup plugin, backup-check and restore tests
+    - from:
+        - podSelector: {}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: localmovies
+          podSelector:
+            matchLabels:
+              app: localmovies
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: keycloak
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: keycloak
+              app.kubernetes.io/name: keycloakx
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: mealie
+          podSelector:
+            matchLabels:
+              app: mealie
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: nextcloud
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: nextcloud
+              app.kubernetes.io/component: app
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: grafana
+      ports:
+        - port: 5432

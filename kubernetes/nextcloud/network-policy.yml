@@ -1,0 +1,46 @@
+# kubectl apply -f nextcloud/network-policy.yml
+# Rollback (takes effect within seconds): kubectl delete -f nextcloud/network-policy.yml
+#
+# Public app: if it is ever broken into, keep the attacker away from the home network and the other apps.
+# Internet is for the app store and update checks. External storage on the NAS or LAN would need a rule here.
+# Only limits what the app may connect to. NFS volumes are mounted by the node, so they are not affected.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nextcloud-egress
+  namespace: nextcloud
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Pods in this namespace
+    - to:
+        - podSelector: {}
+    # Database
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: postgres-18
+          podSelector:
+            matchLabels:
+              cnpg.io/cluster: postgres
+      ports:
+        - port: 5432
+    # Internet, but not the home network (10.0.0.0/24), pods/services (10.42/10.43) or other private ranges
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]

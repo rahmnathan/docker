@@ -1,0 +1,37 @@
+# kubectl apply -f localmovies/volume-policy.yml
+# Rollback: kubectl delete -f localmovies/volume-policy.yml
+#
+# LocalMovies is public and may create jobs. Without this, a job could mount any NAS folder, including the
+# one with every app's data (network policies don't help: the node does the mounting).
+# A new media folder must be added to the list here, or new pods are refused.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: localmovies-volumes
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  validations:
+    - expression: >-
+        !has(object.spec.volumes) || object.spec.volumes.all(v,
+          has(v.configMap) || has(v.secret) || has(v.emptyDir) || has(v.projected) || has(v.downwardAPI) ||
+          (has(v.nfs) && v.nfs.server == '10.0.0.195' &&
+            v.nfs.path in ['/LocalMedia1', '/LocalMedia2', '/LocalMedia3', '/LocalMedia4', '/LocalMedia5']))
+      message: only the NAS folders /LocalMedia1 to /LocalMedia5 (and configMap, secret, emptyDir) may be mounted here
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: localmovies-volumes
+spec:
+  policyName: localmovies-volumes
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: localmovies

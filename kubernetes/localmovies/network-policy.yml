@@ -1,0 +1,72 @@
+# kubectl apply -f localmovies/network-policy.yml
+# Rollback (takes effect within seconds): kubectl delete -f localmovies/network-policy.yml
+#
+# Public app: if it is ever broken into, keep the attacker away from the home network and the other apps.
+# Internet is for Keycloak logins (public hostname), OMDb, OpenSubtitles, push notifications and the GeoIP download.
+# Only limits what the app may connect to. NFS volumes are mounted by the node, so they are not affected.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: localmovies-egress
+  namespace: localmovies
+spec:
+  podSelector:
+    matchLabels:
+      app: localmovies
+  policyTypes: [Egress]
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Database
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: postgres-18
+          podSelector:
+            matchLabels:
+              cnpg.io/cluster: postgres
+      ports:
+        - port: 5432
+    # Recommendations
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: open-webui
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ollama
+      ports:
+        - port: 11434
+    # Kubernetes API, to run the transcoding and subtitle jobs. This is len's own address: update it if that changes.
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.33/32
+      ports:
+        - port: 6443
+    # Internet, but not the home network (10.0.0.0/24), pods/services (10.42/10.43) or other private ranges
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
+---
+# Every pod here, which leaves the transcoding (ffmpeg) and subtitle-sync pods with no network: they only read and write files.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: localmovies-jobs-no-egress
+  namespace: localmovies
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress: []

@@ -1,0 +1,42 @@
+# kubectl apply -f keycloak/network-policy.yml
+# Rollback (takes effect within seconds): kubectl delete -f keycloak/network-policy.yml
+#
+# Public app: if it is ever broken into, keep the attacker away from the home network and the other apps.
+# No internet: the realm has no outside identity providers, mail server or webhooks. Adding one needs a rule here.
+# Own namespace: the keycloak-realm job configures Keycloak over its internal service.
+# Only limits what the app may connect to. NFS volumes are mounted by the node, so they are not affected.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keycloak-egress
+  namespace: keycloak
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Pods in this namespace
+    - to:
+        - podSelector: {}
+    # Database
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: postgres-18
+          podSelector:
+            matchLabels:
+              cnpg.io/cluster: postgres
+      ports:
+        - port: 5432

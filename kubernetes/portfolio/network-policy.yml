@@ -1,0 +1,28 @@
+# kubectl apply -f portfolio/network-policy.yml
+# Rollback (takes effect within seconds): kubectl delete -f portfolio/network-policy.yml
+#
+# Public app: if it is ever broken into, keep the attacker away from the home network and the other apps.
+# The site calls nothing itself, so it gets no internet access either.
+# Only limits what the app may connect to. NFS volumes are mounted by the node, so they are not affected.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: portfolio-egress
+  namespace: portfolio
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP

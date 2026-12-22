@@ -1,0 +1,39 @@
+# kubectl apply -f open-webui/network-policy.yml
+# Rollback (takes effect within seconds): kubectl delete -f open-webui/network-policy.yml
+#
+# Ollama, Redis and Pipelines have no login of their own (the public Ollama hostname gets one from Envoy), so only
+# known clients may connect. Outgoing traffic is not restricted.
+# Kubelet probes and kubectl port-forward come from the node, which k3s always allows.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: open-webui-ingress
+  namespace: open-webui
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    # Open WebUI to Ollama, Redis and Pipelines
+    - from:
+        - podSelector: {}
+    # llm.nathanrahm.com and ollama.nathanrahm.com
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: main-gateway
+      ports:
+        - port: 8080
+        - port: 11434
+    # Recommendations
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: localmovies
+          podSelector:
+            matchLabels:
+              app: localmovies
+      ports:
+        - port: 11434

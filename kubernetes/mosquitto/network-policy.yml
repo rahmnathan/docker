@@ -1,0 +1,29 @@
+# kubectl apply -f mosquitto/network-policy.yml
+# Rollback (takes effect within seconds): kubectl delete -f mosquitto/network-policy.yml
+#
+# Mosquitto accepts anonymous clients, so only Home Assistant and Frigate may connect.
+# It has no address outside the cluster; an MQTT device on the LAN would need that and a rule here.
+# Kubelet probes and kubectl port-forward come from the node, which k3s always allows.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mosquitto-ingress
+  namespace: home-automation
+spec:
+  podSelector:
+    matchLabels:
+      app: mosquitto
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: home-assistant
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: frigate
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: frigate
+      ports:
+        - port: 1883
