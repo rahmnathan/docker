@@ -1,0 +1,17 @@
+# kubectl apply -f jenkins/maven-cache-pvc.yml
+#
+# Maven's download cache for Jenkins build pods (mounted at /home/jenkins/.m2 by the localmovie-media-manager JenkinsFile).
+# Without it every build downloads ~235 MB of libraries again. Build pods stay Pending if it's missing.
+# On len's own disk, not the NAS: it's only a cache, and thousands of small files are slow over NFS.
+# Safe to delete and recreate between builds; the next build refills it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: maven-cache
+  namespace: jenkins
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 10Gi # not enforced by local-path
