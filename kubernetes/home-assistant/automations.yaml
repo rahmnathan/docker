@@ -451,6 +451,10 @@
   - trigger: time_pattern
     minutes: "/5"
   conditions:
+  # The dashboard's "Auto Mode" toggle switches the "Window Fan On" automation; off = fully manual
+  - condition: state
+    entity_id: automation.window_fan_on_cooler_outside
+    state: 'on'
   - condition: or
     conditions:
     - condition: template

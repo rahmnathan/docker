@@ -12,7 +12,7 @@ Related host-level pieces with their own folders: `../len-power/` (power-cycle w
 | Kernel panic | kdump + `kernel.panic=10` | Saves a crash dump to `/var/crash`, reboots | Armed, never triggered |
 | Kernel lockup (hard/soft) | `90-lockup-panic.conf` | Turns lockups into panics, then the row above | Armed, never triggered |
 | Userspace/kernel hang where the hardware still works | SP5100 hardware watchdog (`watchdog/`) | systemd pets it every 30 s; no pet for 60 s resets the board | **Tested 2026-12-06** (works) |
-| **Hard freeze below the kernel** (the real problem: 08-01, 11-01, 11-08, 12-06, 12-11) | `../len-power/` watcher on the pihole | len silent 15 min and last report "up" → Kasa plug "Main Server" off 15 s → BIOS powers on | **Dry run since 2026-12-12**; go live ~2026-12-19 by setting `dry_run: false` |
+| **Hard freeze below the kernel** (the real problem: 08-01, 11-01, 11-08, 12-06, 12-11) | `../len-power/` watcher on the pihole | len silent 15 min and last report "up" → Kasa plug "Main Server" off 15 s → BIOS powers on | **Live since 2026-12-22**, real power cycle not tested yet |
 | Power outage, battery low | NUT (`nut/`) | At 10 min runtime left: stop k3s, shut down, tell UPS to cut outlets → restore when mains returns → BIOS powers on | Configured 2026-12-12, **never tested with a real outage** |
 | Power returns before the UPS battery dies (power race) | NUT killpower + `POWEROFF_WAIT=15m` | UPS cuts outlets even if mains is back; otherwise len reboots itself after 15 min | **Untested.** UPS lacks `shutdown.return`; behaviour if mains is already back is unknown |
 | UPS cut outlets and the Kasa plug came back OFF | `../len-power/` watcher | Plug reachable but off after a "down-ups" report → switch on | Simulated only |
@@ -62,7 +62,7 @@ for more than 15 min, or you'll cut its power by hand.
 | `watchdog/90-lockup-panic.conf` | `/etc/sysctl.d/` | `kernel.panic=10` comes from the kdump setup, not this file |
 | `gpu-pod-cleanup/*` | `.sh` → `/usr/local/sbin/`, units → `/etc/systemd/system/` | |
 | `k3s-backup/*` | same | Encrypted to laptop age key `age14t08…` (also in password manager) |
-| `nut/*` | `/etc/nut/` (root:nut 640), `ups-shutdown.sh` → `/usr/local/sbin/` | `upsmon.conf` password redacted; `upsd.users` not copied (passwords). Comment lines stripped. No `NOTIFYCMD`: UPS events (on battery, replace battery) only go to the console, so there are no alerts |
+| `nut/*` | `/etc/nut/` (root:nut 640), `ups-shutdown.sh` → `/usr/local/sbin/` | `upsmon.conf` password redacted; `upsd.users` not copied (passwords). Comment lines stripped. Phone alerts: see Alerts above |
 | `cpu-idle/disable-deep-cstate.service` | `/etc/systemd/system/` | Writes 1 to `cpuidle/state2/disable` on all CPUs at boot. Revert command in the unit |
 | `misc/wol-enable.service` | `/etc/systemd/system/` | Wake-on-LAN on `enp3s0` (magic packet can power len on from off) |
 | `nvidia-driver/upgrade.sh` | `~/nvidia-upgrade.sh` | Host GPU driver swap (570 → 580, with rollback). Comes from the CUDA apt repo, which unattended-upgrades does not cover: driver security updates are manual |
@@ -73,6 +73,6 @@ Not copied (stock or generated): k3s itself (`get.k3s.io`, version in CLAUDE_CON
 ## Never tested for real (do these if you want certainty)
 - **UPS outage path:** unplug the UPS from the wall and wait for len to shut down at 10 min left, then plug back in
   before the battery dies (power race). Takes the cluster down for ~45 min.
-- **Watcher live power cycle:** with `dry_run: false`, simulate a freeze, e.g. pull len's network cable for 16 min.
+- **Watcher live power cycle:** simulate a freeze, e.g. pull len's network cable for 16 min.
   The router/NAS checks still pass, so it will power-cycle.
 - **Plug power-on state:** whether the EP10 comes back ON after losing power. Test with a spare EP10 and a lamp.

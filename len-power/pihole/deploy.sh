@@ -20,7 +20,7 @@ ssh "$H" 'chmod 755 ~/.local/lib/len-power/mark ~/.local/lib/len-power/len-watch
 ssh "$H" 'c=~/.config/len-power/config.json; [ -f "$c" ] && exit 0
   row=$(docker exec -i uptime-kuma sqlite3 -readonly /app/data/kuma.db \
     "select json_extract(config,\"\$.ntfyserverurl\") || \"/\" || json_extract(config,\"\$.ntfytopic\") from notification where name=\"Homelab\"")
-  printf "{\"dry_run\": true, \"plug\": \"10.0.0.25\", \"ntfy_url\": \"%s\"}\n" "$row" > "$c"
+  printf "{\"dry_run\": true, \"plug_mac\": \"1C:61:B4:64:D2:E8\", \"ntfy_url\": \"%s\"}\n" "$row" > "$c"
   chmod 600 "$c"; echo "created config (dry_run on)"'
 
 # len's last state: it is up right now, so seed "up" if nothing recorded yet.
@@ -38,4 +38,4 @@ if [ -n "$pubkey" ]; then
     chmod 600 ~/.ssh/authorized_keys.new && mv ~/.ssh/authorized_keys.new ~/.ssh/authorized_keys"
   echo "installed len-power key"
 fi
-ssh "$H" 'crontab -l | grep "# len-power"; cat ~/.local/state/len-power/len-state.json; python3 -c "import json,os;c=json.load(open(os.path.expanduser(\"~/.config/len-power/config.json\")));print(\"dry_run:\",c[\"dry_run\"],\"plug:\",c[\"plug\"],\"ntfy:\",\"set\" if c.get(\"ntfy_url\",\"\").startswith(\"https://\") else \"MISSING\")"'
+ssh "$H" 'crontab -l | grep "# len-power"; cat ~/.local/state/len-power/len-state.json; python3 -c "import json,os;c=json.load(open(os.path.expanduser(\"~/.config/len-power/config.json\")));print(\"dry_run:\",c[\"dry_run\"],\"plug_mac:\",c.get(\"plug_mac\",\"MISSING\"),\"ntfy:\",\"set\" if c.get(\"ntfy_url\",\"\").startswith(\"https://\") else \"MISSING\")"'
