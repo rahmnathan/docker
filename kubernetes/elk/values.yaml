@@ -6,7 +6,7 @@
 # Gateway API: kubectl apply -f elk/httproute.yml -f elk/backend-tls-policy.yml
 
 eck-elasticsearch:
-  version: 9.5.7
+  version: 9.5.9
   nodeSets:
     - name: default
       # Single node (2026-12-12, was 3): all on one host anyway, so replicas gave no redundancy, just 2x disk and 3x RAM.
@@ -30,7 +30,7 @@ eck-elasticsearch:
                   memory: 3Gi
 eck-kibana:
   enabled: true
-  version: 9.5.7
+  version: 9.5.9
   ingress:
     enabled: false
   spec:
@@ -44,7 +44,7 @@ eck-kibana:
       migrations.discardUnknownObjects: "9.5.7"
 eck-beats:
   enabled: true
-  version: 9.5.7
+  version: 9.5.9
   serviceAccount:
     name: elastic-beat-filebeat-quickstart
   clusterRoleBinding:
@@ -147,7 +147,7 @@ eck-beats:
       hosts: ["logstash-ls-beats-ls-beats:5044"]
 eck-logstash:
   enabled: true
-  version: 9.5.7
+  version: 9.5.9
   # This is required to be able to set the logstash
   # output of beats in a consistent manner.
   fullnameOverride: "logstash-ls-beats"
