@@ -82,6 +82,15 @@ nextcloud:
         ),
       );
 
+# Thumbnails for new photos are made in advance by the app "previewgenerator" (2026-12-23), as part of the normal cron.
+# Its settings are in the database, not here. Sizes = what the phone apps, web UI and Memories ask for:
+#   occ app:install previewgenerator
+#   occ config:app:set previewgenerator squareSizes --value="256"
+#   occ config:app:set previewgenerator coverWidthHeightSizes --value="256 1024"
+#   occ config:app:set previewgenerator fillWidthHeightSizes --value="1024"
+#   occ config:app:set previewgenerator widthSizes --value="" ; same for heightSizes
+# Imaginary (below) runs but Nextcloud does not use it: about as fast as PHP for JPEG here, slower for HEIC.
+
 # Install ffmpeg and launch persistent background workers for AI task completion
 lifecycle:
   postStartCommand:
@@ -100,6 +109,11 @@ externalDatabase:
   database: nextcloud
   existingSecret:
     enabled: false
+
+# File locks + shared cache in Redis (nextcloud/redis.yml, apply that first)
+externalRedis:
+  enabled: true
+  host: nextcloud-redis
 
 persistence:
   enabled: true
@@ -125,6 +139,7 @@ mariadb:
 postgresql:
   enabled: false
 
+# The chart's own (Bitnami) Redis; we run nextcloud/redis.yml instead, see externalRedis
 redis:
   enabled: false
 

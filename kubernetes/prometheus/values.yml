@@ -3,6 +3,14 @@
 
 grafana:
   assertNoLeakedSecrets: false
+  image:
+    # Newer than the chart's default (13.4.0): CVE-2026-142621, code execution without a login
+    # when anonymous Viewer access is on, as it is here. Remove at chart 96.9.6 or later.
+    tag: 13.4.1-distroless
+  # Read Secrets/ConfigMaps in this namespace only (the chart's default is the whole cluster).
+  # Dashboards and datasources for Grafana must therefore be created in `monitoring`.
+  rbac:
+    namespaced: true
   grafana.ini:
     users:
       viewers_can_edit: false
@@ -22,7 +30,10 @@ grafana:
     log:
       filters: search-manifest-watcher:error
   sidecar:
+    dashboards:
+      searchNamespace: monitoring
     datasources:
+      searchNamespace: monitoring
       # Also run the datasource sidecar as an init container, so datasources from labeled
       # Secrets/ConfigMaps (e.g. grafana-datasource-localmovies-public) exist before Grafana reads
       # its provisioning. The sidecar's live reload call fails (403: the admin password in the

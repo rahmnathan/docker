@@ -1,0 +1,72 @@
+# kubectl apply -f nextcloud/redis.yml   (must be running before Nextcloud is pointed at it: externalRedis in values.yml)
+#
+# File locks and shared cache for Nextcloud. Before (2026-12-23) locks were rows in Postgres, whose data is on the NAS:
+# every lock change waited ~10 ms for the disk. Everything in here is disposable: no volume, nothing saved to disk.
+# If Redis is down Nextcloud fails; to go back to Postgres locks set externalRedis.enabled to false and helm upgrade.
+# No password: the NetworkPolicy below only lets the Nextcloud pod connect.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextcloud-redis
+  namespace: nextcloud
+  labels: {app: nextcloud-redis}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: nextcloud-redis}
+  template:
+    metadata:
+      labels: {app: nextcloud-redis}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: redis
+          image: redis:7.4.12-alpine3.21
+          args: [redis-server, --save, "", --appendonly, "no", --maxmemory, 256mb, --maxmemory-policy, allkeys-lru]
+          ports: [{containerPort: 6379}]
+          readinessProbe:
+            exec: {command: [redis-cli, ping]}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 6379}
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 384Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nextcloud-redis
+  namespace: nextcloud
+spec:
+  selector: {app: nextcloud-redis}
+  ports: [{port: 6379}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nextcloud-redis-ingress
+  namespace: nextcloud
+spec:
+  podSelector:
+    matchLabels: {app: nextcloud-redis}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: nextcloud
+              app.kubernetes.io/component: app
+      ports: [{port: 6379}]

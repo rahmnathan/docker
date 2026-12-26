@@ -40,6 +40,27 @@ controller:
                       - Overall/Read
                       - Job/Read
                       - View/Read
+      # Java versions for the pipelines. This replaces the whole list, so keep every version in use here;
+      # changes made in the Jenkins UI are overwritten. subdir = the top folder inside the archive.
+      # Eclipse Temurin, fixed versions: Oracle's "latest" links change or disappear (21 did, 2026-12).
+      java-tools: |
+        tool:
+          jdk:
+            installations:
+              - name: "Java 25"
+                properties:
+                  - installSource:
+                      installers:
+                        - zip:
+                            url: "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz"
+                            subdir: "jdk-25.0.5.1+2"
+              - name: "Java 21"
+                properties:
+                  - installSource:
+                      installers:
+                        - zip:
+                            url: "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz"
+                            subdir: "jdk-21.0.13.1+2"
   installPlugins:
     - kubernetes
     - workflow-aggregator
